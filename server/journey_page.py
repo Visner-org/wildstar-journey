@@ -261,10 +261,12 @@ def row_html(r, tz):
             f'<svg class="medal" aria-hidden="true"><use href="#m-{kind}"/></svg>{panel(body)}</li>')
 
 
-def chapter_html(ch, tz):
+def chapter_html(ch, tz, newest=False):
     quests = sum((len(r["rows"]) if r["of"] == "quest" else 0) if r["kind"] == "folded" else r["kind"] == "quest" for r in ch["rows"])
     facts = [span(ch["start"], ch["end"], tz), about(ch["played"])] + ([f'{quests} quest{"s" * (quests != 1)}'] if quests else [])
     name = f'Level {ch["level"]}' if ch["level"] else "First steps"
+    if newest and ch["played"] < 600 and ch["rows"] and all(r["kind"] == "level" for r in ch["rows"]):
+        facts = ["Just reached. The way here is below"]   # else it looks as if something is missing
     rows = "".join(row_html(r, tz) for r in ch["rows"])
     return (f'<section class="chapter"><header>{world(ch["level"])}<div><h2><span>{name}</span></h2><p>{" · ".join(facts)}</p></div></header>'
             + (f"<ol>{rows}</ol>" if rows else "") + "</section>")
@@ -295,7 +297,7 @@ def story_html(s, player, others, tz):
     if empty:
         return head + panel(f'{rock("big")}<div><h2>The story starts soon</h2><p>Play a little. The first level, place or quest shows up here by itself.</p></div>', "empty")
     first = s["chapters"][0]["start"]
-    return (head + '<div class="line">' + "".join(chapter_html(c, tz) for c in reversed(s["chapters"]))
+    return (head + '<div class="line">' + "".join(chapter_html(c, tz, newest=c is s["chapters"][-1]) for c in reversed(s["chapters"]))
             + f'</div><div class="start">{rock("big")}<p><b>The story starts here</b>{moment(first, tz)}</p></div>')
 
 
