@@ -1,0 +1,27 @@
+
+FIRST STEPS
+WildStar has no Mac version, so this is for people who play it through
+CrossOver, Whisky or Wine.
+1. Double-click the zip, then double-click journey-uploader. It opens in
+   Terminal. See below if macOS stops it.
+2. Answer the questions. If it can't find the game, drag the bottle's folder
+   into the window.
+3. Play. The game saves the notes when you log out.
+Open the program again any time to send now, change something or see how it's
+going.
+
+"APPLE COULD NOT VERIFY..."
+macOS shows this for every program that isn't signed with a paid Apple account,
+like this one. It means "unknown", not "bad". If you got the zip from someone
+you trust: click "Done" (not "Move to Trash"), open System Settings, Privacy &
+Security, scroll down, and click "Open Anyway" next to journey-uploader. On
+older versions: right-click the file, choose "Open", then "Open".
+You can check the zip against SHA256SUMS first, in Terminal:
+  shasum -a 256 journey-uploader-macos.zip
+macOS may ask if Terminal or journey-uploader may see another app's data: that's
+the bottle the game is in. It also tells you that something was added to your
+login items: that's this program.
+
+REMOVE IT
+Open the program and choose "Remove it", then delete the file. Your saved notes
+stay.

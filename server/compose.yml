@@ -1,0 +1,27 @@
+# Copy .env.example to .env and fill it in, then: docker compose up -d
+services:
+  journey:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: wildstar-journey
+    restart: unless-stopped
+    ports:
+      # This computer only. For your home network take away "127.0.0.1:"
+      - "127.0.0.1:${JOURNEY_PORT:-5087}:5087"
+    environment:
+      JOURNEY_PLAYERS: ${JOURNEY_PLAYERS:?fill in .env first}
+      JOURNEY_KEYS: ${JOURNEY_KEYS:?fill in .env first}
+      JOURNEY_KNOWN: ${JOURNEY_KNOWN:-}
+      JOURNEY_TIMEZONE: ${JOURNEY_TIMEZONE:-}
+      JOURNEY_HOSTS: ${JOURNEY_HOSTS:-}
+    volumes:
+      - journey-data:/data
+    mem_limit: 256m
+    pids_limit: 100
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  journey-data:

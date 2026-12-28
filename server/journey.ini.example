@@ -1,0 +1,19 @@
+# Copy this file to journey.ini and change what you need. Lines with # in front do nothing.
+
+[page]
+# This computer only. 0.0.0.0 opens it to other computers: then every player needs a key.
+listen = 127.0.0.1
+port = 5087
+# Like Europe/Berlin. Empty: this computer's own clock.
+timezone =
+# Names the page may be opened under, besides localhost and plain IP addresses. Example: journey.example.org
+hosts =
+# Where the notes are kept
+data = data
+
+# One part like this per player. The first one is the page at /, the others are at /?player=name
+[player me]
+# "python3 journey.py newkey" makes a key; type the same one in the uploader
+key =
+# What the notes don't say. Any of: faction, race, class, level, realm, zone
+known = faction=Exile

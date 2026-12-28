@@ -1,0 +1,13 @@
+
+FIRST STEPS
+1. Unpack the zip and open a terminal in that folder.
+2. Run ./journey-uploader and answer the questions. It finds the usual Wine,
+   Lutris, Bottles and Steam folders, or asks.
+3. Play. The game saves the notes when you log out.
+Run it again any time to send now, change something or see how it's going.
+Starting with the computer uses a systemd user service (journey-uploader).
+Already sending with the older script and timer? Turn that off first.
+Check the zip: sha256sum -c SHA256SUMS --ignore-missing
+
+REMOVE IT
+Run it and choose "Remove it", then delete the file. Your saved notes stay.

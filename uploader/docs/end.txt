@@ -1,0 +1,8 @@
+
+COMMANDS (if you like typing)
+  journey-uploader setup | run | send | status | uninstall
+
+LICENSE
+Free software under the GPL-3.0 (see LICENSE.txt); no warranty. The source is in
+journey-uploader-source.zip, next to this download.
+WildStar is a trademark of its owner; not affiliated.

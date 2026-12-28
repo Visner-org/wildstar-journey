@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+journey.ini
+server/data/
+uploader/dist/
+uploader/addon/

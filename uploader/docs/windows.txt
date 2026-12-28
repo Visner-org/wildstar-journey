@@ -1,0 +1,22 @@
+
+FIRST STEPS
+1. Right-click the zip, choose "Extract All".
+2. Double-click journey-uploader.exe and answer the questions.
+3. Play. The game saves the notes when you log out.
+Open the program again any time to send now, change something or see how it's
+going.
+
+"WINDOWS PROTECTED YOUR PC"
+Windows shows this for every program whose maker hasn't paid for a signature,
+like this one. It means "unknown", not "bad". If you got the zip from someone
+you trust, click "More info", then "Run anyway". You can also check the zip
+against SHA256SUMS, in PowerShell:
+  Get-FileHash journey-uploader-windows.zip
+If your PC has Smart App Control on, it may block the program with no way past
+it. Don't turn it off just for this: it can't be turned on again easily.
+A virus scanner may also warn about a small unknown program that starts with
+Windows. Don't switch the scanner off; ask the person who gave it to you.
+
+REMOVE IT
+Open the program and choose "Remove it", then delete the file. Your saved notes
+stay.

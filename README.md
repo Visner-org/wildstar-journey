@@ -1,0 +1,68 @@
+# WildStar Journey
+
+Your WildStar character's story, as a web page: levels, new places, quests, tough foes and knockouts. It fills itself
+in while you play.
+
+![The page of a made-up character](docs/screenshot.jpg)
+
+See a real one: <https://journey.visner.org>
+
+It has three parts:
+
+- **Fight Notes**, an add-on that writes down what happens in the game.
+- **The uploader**, a small program that sends those notes to your page.
+- **The page**, which you run yourself.
+
+## 1. Choose where the page lives
+
+- **Your own PC.** The easiest, and only you can see it. You need [Python](https://www.python.org/downloads/) 3.9 or newer.
+  Download this project, open a terminal in its `server` folder and run:
+
+  ```
+  python3 journey.py
+  ```
+
+  On Windows it's `py journey.py`. Leave it running while you want to see or fill the page, and open
+  <http://localhost:5087>. To see it with a made-up character first, run `python3 journey.py demo`.
+- **Your own server.** So you can open it from other places or share it: see [server/README.md](server/README.md).
+- **A page hosted for you.** Maybe later. There isn't one now.
+
+## 2. Install the add-on
+
+The uploader can do this for you. By hand:
+
+1. Close the game.
+2. Download `FightNotes-addon.zip` from the [releases page](https://github.com/Visner-org/wildstar-journey/releases), and unpack its `FightNotes` folder into the game's `Addons` folder, so you get `Addons\FightNotes\toc.xml`.
+   - Windows: `%APPDATA%\NCSOFT\WildStar\Addons` (paste that in Explorer's address bar; make the folder if it isn't there).
+   - Mac and Linux: the same folder inside the Wine prefix or bottle the game runs in, under
+     `drive_c/users/<name>/AppData/Roaming/NCSOFT/WildStar/Addons`.
+3. Start the game. A few seconds after you're in, the chat says "Fight Notes: on".
+
+## 3. Run the uploader
+
+Get it from the [releases page](https://github.com/Visner-org/wildstar-journey/releases): one zip each for Windows, Mac and
+Linux. Unpack it and double-click the program. It isn't signed, so Windows and Mac warn about an unknown maker; the
+README in the zip says what to do. The Mac one hasn't been tried on a real Mac yet: please say if it works.
+
+It asks for:
+
+- **The page's address:** `http://localhost:5087` if it's on this PC.
+- **Your player name:** `me`, unless you changed it.
+- **A key:** only if you set one.
+
+## Good to know
+
+- **The game saves notes only when you log out or type `/reloadui`.** Until then nothing new shows up. If the game crashes,
+  the notes since the last save are lost.
+- `/fn` in the chat shows how many notes there are. `/fn mark` adds a bookmark to your page.
+- The add-on doesn't write down other players' names.
+- Anyone who can open your page can read it, including when you played.
+- Fan servers don't always send every event, so some moments may be missing.
+
+## About
+
+A fan project, not connected to or approved by NCSOFT. WildStar and its names belong to NCSOFT. All drawings on the page were
+made for this project; nothing comes from the game's files.
+
+Made by Visner-org. Free software under the [GPL-3.0 or later](LICENSE), without any warranty. The two fonts have
+their own licence: see [licenses](licenses/README.md).
