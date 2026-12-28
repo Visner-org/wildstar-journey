@@ -25,7 +25,7 @@ The parts:
 
 ## 1. Choose where the page lives
 
-- **Hosted for you.** The easiest: [make a page](https://journeys.visner.org/new), free. Pick a name and keep the key you get.
+- **Hosted for you.** The easiest: [make a page](https://journeys.visner.org/new), free. Pick a name and save the password you get.
   Everyone with the address can see the page, without times of day, bookmarks or other players' names. You can delete it any time.
 - **Your own PC.** Only you can see it. You need [Python](https://www.python.org/downloads/) 3.9 or newer.
   Download this project, open a terminal in its `server` folder and run:
@@ -67,7 +67,7 @@ It asks for:
 
 - **The page's address:** `https://journeys.visner.org`, or `http://localhost:5087` if it's on this PC.
 - **Your player name:** your page's name. On a page you run yourself it's `me`, unless you changed it.
-- **A key:** the one you got with your page. On a page you run yourself, only if you set one.
+- **A key:** your page's password. On a page you run yourself, only if you set one.
 
 ## Good to know
 
