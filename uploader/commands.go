@@ -339,7 +339,7 @@ func setup(u *ui, d dir) int {
 			u.say("The Fight Notes add-on is there already (%s).", before)
 		}
 		if wrote {
-			u.say("If the game is open, close it and start it again.")
+			u.say("If the game is open, type /reloadui in it.")
 		}
 	}
 	if err := d.saveConfig(c); err != nil {

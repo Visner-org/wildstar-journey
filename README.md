@@ -43,12 +43,11 @@ The parts:
 If you'll use the uploader, skip this: its setup installs the add-on for you. If it can't find WildStar, it asks you
 for the folder. To update the add-on later, open the newest uploader and choose **Change the settings**. By hand:
 
-1. Close the game.
-2. Download `FightNotes-addon.zip` from the [releases page](https://github.com/Visner-org/wildstar-journey/releases), and unpack its `FightNotes` folder into the game's `Addons` folder, so you get `Addons\FightNotes\toc.xml`.
+1. Download `FightNotes-addon.zip` from the [releases page](https://github.com/Visner-org/wildstar-journey/releases), and unpack its `FightNotes` folder into the game's `Addons` folder, so you get `Addons\FightNotes\toc.xml`.
    - Windows: `%APPDATA%\NCSOFT\WildStar\Addons` (paste that in Explorer's address bar; make the folder if it isn't there).
    - Mac and Linux: the same folder inside the Wine prefix or bottle the game runs in, under
      `drive_c/users/<name>/AppData/Roaming/NCSOFT/WildStar/Addons`.
-3. Start the game. A few seconds after you're in, the chat says "Fight Notes: on".
+2. If the game is open, type `/reloadui`. Otherwise, start it. A few seconds later, the chat says "Fight Notes: on".
 
 ## 3. Get your notes onto the page
 

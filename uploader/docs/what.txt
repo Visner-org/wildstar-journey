@@ -4,7 +4,7 @@ Sends your WildStar notes to your Journey page, the web page that tells your
 character's story. It asks a few questions and does the rest.
 
 BEFORE YOU START
-1. Play WildStar once, so its folder is there. Then close the game.
+1. Play WildStar once, so its folder is there.
 2. Have a page. The easiest is a free one: open https://journeys.visner.org/new
    in your browser, pick a name, and save the password it shows you. It's shown
    only once.
