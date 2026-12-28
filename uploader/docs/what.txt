@@ -1,20 +1,12 @@
 JOURNEY UPLOADER
 
 Sends your WildStar notes to your Journey page, the web page that tells your
-character's story.
-
-WHAT IT DOES
-- Puts the Fight Notes add-on in the game. The add-on writes down levels,
-  quests, places, deaths and fights.
-- Looks at those notes every two minutes and sends them when they changed.
-
-WHAT IT SENDS
-- To the page address you type in, and nowhere else: your player name, the key
-  if you have one, and the notes (your characters' names, race, class, realm and
-  level, what you did, and when).
-- Not other players' names, not your password, not your chat.
-- It doesn't update itself and doesn't count or track anything.
+character's story. It asks a few questions and does the rest.
 
 BEFORE YOU START
-Ask whoever runs the page for the page's address and your player name on it.
-Play WildStar once first, so its folder is there.
+1. Play WildStar once, so its folder is there. Then close the game.
+2. Have a page. The easiest is a free one: open https://journeys.visner.org/new
+   in your browser, pick a name, and save the password it shows you. It's shown
+   only once.
+   Is your page on someone's own server? Ask them for the page's address, your
+   player name and the password.

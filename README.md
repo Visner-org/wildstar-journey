@@ -61,13 +61,15 @@ If you'll use the uploader, skip this: it installs the add-on for you. By hand:
 
 Get it from the [releases page](https://github.com/Visner-org/wildstar-journey/releases): one zip each for Windows, Mac and
 Linux. Unpack it and double-click the program. It isn't signed, so Windows and Mac warn about an unknown maker; the
-README in the zip says what to do. The Mac one hasn't been tried on a real Mac yet: please say if it works.
+README in the zip says what to do about that. The Mac one hasn't been tried on a real Mac yet: please say if it works.
 
-It asks for:
+It asks where your page is:
 
-- **The page's address:** `https://journeys.visner.org`, or `http://localhost:5087` if it's on this PC.
-- **Your player name:** your page's name. On a page you run yourself it's `me`, unless you changed it.
-- **A key:** your page's password. On a page you run yourself, only if you set one.
+- **On journeys.visner.org:** it needs your page's name and its password. You got the password when you made the page.
+- **On your own server:** it needs the page's address (`http://localhost:5087` if it's on this PC), your player name (`me`,
+  unless you changed it), and the password if you set one.
+
+It checks them right away, puts the add-on in the game, and says what to do next.
 
 ## Good to know
 

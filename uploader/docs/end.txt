@@ -1,4 +1,25 @@
 
+IF SOMETHING'S WRONG
+- "The password isn't right": copy it again, all of it: "journey-" and then 32
+  letters and numbers. It's your page's password, not your game password.
+- "There's no page called...": the name is the last part of your page's address.
+- Password lost? It can't be shown again. Make a new page with another name.
+- No new notes on the page? Log out in the game first, then wait a few minutes.
+- Open the program and choose "Show how it's going" to see the last problem.
+
+WHAT IT DOES
+- Puts the Fight Notes add-on in the game. The add-on writes down levels,
+  quests, places, deaths and fights.
+- Looks at those notes every two minutes and sends them when they changed.
+
+WHAT IT SENDS
+- Only to your page: its name, its password, and the notes (your characters'
+  names, race, class, realm and level, what you did, and when).
+- Not other players' names, not your game password, not your chat.
+- It keeps the page's password in its settings file on this computer, and
+  doesn't show it again.
+- It doesn't update itself and doesn't count or track anything.
+
 COMMANDS (if you like typing)
   journey-uploader setup | run | send | status | uninstall
 

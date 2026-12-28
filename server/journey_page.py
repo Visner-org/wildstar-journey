@@ -557,7 +557,7 @@ ADD_CSP = CSP.split("script-src")[0] + f"script-src 'sha256-{base64.b64encode(ha
 def add_page(players, key):
     options = "".join(f"<option>{escape(p)}</option>" for p in players)
     who = f'<label>Player<select id="player">{options}</select></label>' if len(players) > 1 else f'<input type="hidden" id="player" value="{escape(players[0])}">'
-    key = '<label>Your key<input id="key" type="password" autocomplete="current-password"></label>' if key else ""
+    key = '<label>Your password<input id="key" type="password" autocomplete="current-password"></label>' if key else ""
     return (TOP.replace("</style>", ADD_STYLE + "</style>", 1).replace("<title>Journey", "<title>Add notes - Journey")
             + f'<main class="add"><h1>Add your notes</h1><p>In the game, type <b>/fn copy</b>, press <b>Copy my notes</b>, and paste them here. '
               f'Sending the same notes again is fine: only new ones are added.</p><form id="form">{who}'

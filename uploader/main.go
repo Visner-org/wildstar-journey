@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const version = "1.0.0"
+const version = "0.2.0"
 
 const usage = `Journey uploader ` + version + `
 

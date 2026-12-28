@@ -20,7 +20,11 @@ func (u *ui) say(format string, a ...any) { fmt.Fprintf(u.out, format+"\n", a...
 // ask shows a question; an empty answer means the default.
 func (u *ui) ask(question, def string) string {
 	if def != "" {
-		question += " [" + def + "]"
+		q, colon := strings.CutSuffix(question, ":")
+		question = q + " (Enter for " + def + ")"
+		if colon {
+			question += ":"
+		}
 	}
 	fmt.Fprint(u.out, question+" ")
 	line, err := u.in.ReadString('\n')
@@ -35,9 +39,9 @@ func (u *ui) ask(question, def string) string {
 }
 
 func (u *ui) yes(question string, def bool) bool {
-	hint := " (y/N)"
+	hint := " (y or n, Enter for no)"
 	if def {
-		hint = " (Y/n)"
+		hint = " (y or n, Enter for yes)"
 	}
 	for {
 		switch strings.ToLower(u.ask(question+hint, "")) {

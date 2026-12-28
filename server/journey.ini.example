@@ -13,7 +13,7 @@ data = data
 
 # One part like this per player. The first one is the page at /, the others are at /?player=name
 [player me]
-# "python3 journey.py newkey" makes a key; type the same one in the uploader
+# "python3 journey.py newkey" makes one. It's the password the uploader asks for
 key =
 # What the notes don't say. Any of: faction, race, class, level, realm, zone
 known = faction=Exile

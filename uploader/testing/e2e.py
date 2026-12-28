@@ -33,6 +33,38 @@ class Page(http.server.BaseHTTPRequestHandler):
 web = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Page)
 threading.Thread(target=web.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{web.server_port}"
+
+NAME, PASSWORD, uploads = "testa", "journey-" + "ab23" * 8, []
+
+
+class Site(http.server.BaseHTTPRequestHandler):
+    """The few answers of the hosted site that the setup needs, with one page."""
+    def say(self, status, **answer):
+        body = json.dumps({"ok": status == 200, **answer}).encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        self.say(200) if self.path == f"/api/page/{NAME}" else self.say(404, error="no page with that name")
+
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.headers.get("X-Journey-Key") != PASSWORD:
+            return self.say(403, error="wrong password")
+        if data["player"] != NAME:
+            return self.say(400, error="unknown player for this key")
+        uploads.append(data["lines"])
+        self.say(200, added=len(data["lines"]))
+
+    def log_message(self, *a):
+        pass
+
+
+site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+threading.Thread(target=site.serve_forever, daemon=True).start()
+SITE = f"http://127.0.0.1:{site.server_port}"
 XML = '<?xml version="1.0" encoding="UTF-8"?>\n<Document><N K="lines" T="t">%s</N></Document>'
 notes = lambda *rows: XML % "".join(f'<N F="{i}" T="s" V="{r}"/>' for i, r in enumerate(rows, 1))
 
@@ -54,7 +86,7 @@ with tempfile.TemporaryDirectory(prefix="journey-e2e-") as tmp:
     exe = tmp / "download" / ("journey-uploader.exe" if WINE else "journey-uploader")
     exe.chmod(0o755)
     keep = {k: os.environ[k] for k in ("PATH", "LANG", "TMPDIR") if k in os.environ}
-    env = {**keep, "HOME": str(home), "JOURNEY_UPLOADER_EVERY": "1s", "XDG_RUNTIME_DIR": str(tmp)}   # no display on purpose
+    env = {**keep, "HOME": str(home), "JOURNEY_UPLOADER_EVERY": "1s", "JOURNEY_UPLOADER_SITE": SITE, "XDG_RUNTIME_DIR": str(tmp)}   # no display on purpose
     if WINE:
         env |= {"WINEPREFIX": str(tmp / "prefix"), "WINEDEBUG": "-all", "WINEDLLOVERRIDES": "mscoree,mshtml,winemenubuilder.exe="}
         subprocess.run(["wineboot", "-i"], env=env, capture_output=True, timeout=300, check=True)
@@ -124,8 +156,17 @@ if "disable" in sys.argv: link.unlink(missing_ok=True)
         game.mkdir(parents=True)
         assert "Not set up" in go("status", code=1)
 
-        # First run: a wrong name first, then the right one; nothing to send yet.
-        out = go("setup", "ftp://x", URL + "/", "wrong", "key-1", "y", "", "tester", "", "y")
+        # First run with a hosted page, as a double-click: a wrong password, a wrong name, then right.
+        out = go("", "", f"{SITE}/Nobody", "journey-" + "z" * 32, "", "", "", PASSWORD, "", "", NAME, "", "", "")
+        assert 'no page called "nobody", and' in out and "password is right, so check the name" in out, out
+        assert "IT WORKED" in out and "running now" in out and f"Your page: {SITE}/{NAME}" in out, out
+        assert "WHAT HAPPENS NOW" in out and PASSWORD not in out + go("status") + (own / "log.txt").read_text(), out
+        assert json.loads((own / "settings.json").read_text())["address"] == SITE and uploads and not got
+        go("uninstall", "y", "y")
+        wait("the first one is gone", lambda: not background() and not own.exists())
+
+        # First run on an own server: a wrong name first, then the right one; nothing to send yet.
+        out = go("setup", "2", "ftp://x", URL + "/", "wrong", "key-1", "", "", "", "tester", "", "y")
         assert "doesn't know that player" in out and "IT WORKED" in out and "running now" in out, out
         assert got[-1] == ("/api/notes", "key-1", {"player": "tester", "lines": []}), got
         assert (game / "Addons/FightNotes/toc.xml").read_bytes() == (HERE.parents[1] / "addon/FightNotes/toc.xml").read_bytes()
@@ -174,7 +215,7 @@ if "disable" in sys.argv: link.unlink(missing_ok=True)
 
         # Opened again: the menu. Setup again while it runs, keeping every answer.
         assert "IT WORKED" in go("", "1", "5", "")
-        out = go("", "2", "", "", "", "", "5", "")
+        out = go("", "2", "", "", "", "", "", "5", "")
         assert "there already" in out and "running now" in out, out
         assert len(background()) == 1 and got[-1][1] == "key-1"
         shutil.copy(own / "settings.json", tmp / "settings")

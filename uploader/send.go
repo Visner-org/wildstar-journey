@@ -48,6 +48,9 @@ func cleanAddress(s string) (string, error) {
 	if u.User != nil {
 		return "", errors.New("the address can't have a name or password in it")
 	}
+	if looksLikePassword(s) {
+		return "", errors.New("that looks like your password. The address comes first")
+	}
 	path := strings.TrimSuffix(strings.TrimRight(u.Path, "/"), "/api/notes")
 	return u.Scheme + "://" + strings.ToLower(u.Host) + strings.TrimRight(path, "/"), nil
 }
@@ -77,8 +80,10 @@ func openToOthers(address string) bool {
 
 // pageError is something the page said, or didn't, in plain words.
 type pageError struct {
-	text    string
-	answers bool // changing the answers given at setup may help
+	text     string
+	answers  bool // changing the answers given at setup may help
+	refused  bool // the page is there, and says these answers are wrong
+	password bool // it's the password that's wrong
 }
 
 func (e *pageError) Error() string { return e.text }
@@ -131,7 +136,7 @@ func postOne(c config, notes []note) (int, error) {
 	}
 	req, err := http.NewRequest("POST", c.Address+"/api/notes", bytes.NewReader(body))
 	if err != nil {
-		return 0, &pageError{"The page's address isn't right.", true}
+		return 0, &pageError{text: "The page's address isn't right.", answers: true}
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "journey-uploader/"+version)
@@ -140,12 +145,12 @@ func postOne(c config, notes []note) (int, error) {
 	}
 	r, err := client.Do(req)
 	if err != nil {
-		return 0, noAnswer(err)
+		return 0, noAnswer(c, err)
 	}
 	defer r.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(r.Body, 64*1024))
 	if err != nil {
-		return 0, noAnswer(err)
+		return 0, noAnswer(c, err)
 	}
 	var answer struct {
 		OK    bool   `json:"ok"`
@@ -160,48 +165,64 @@ func postOne(c config, notes []note) (int, error) {
 	if r.StatusCode == 503 && !bad && answer.More {
 		return answer.Added, errMore
 	}
-	return 0, refusal(r, answer.Error)
+	said := answer.Error
+	if c.Key != "" { // a page could say it back; it's never shown or written down
+		said = strings.ReplaceAll(said, c.Key, "...")
+	}
+	return 0, refusal(c, r, said)
 }
 
-func noAnswer(err error) error {
+func noAnswer(c config, err error) error {
 	var dns *net.DNSError
 	var cert *tls.CertificateVerificationError
+	if isHosted(c.Address) {
+		text := "Couldn't reach " + siteName() + ". Check your internet."
+		if errors.As(err, &cert) {
+			text = "The connection to " + siteName() + " isn't safe, so nothing was sent. Check this computer's date and time."
+		} else if errors.Is(err, context.DeadlineExceeded) {
+			text = siteName() + " took too long to answer. Check your internet, or wait a few minutes."
+		}
+		return &pageError{text: text}
+	}
 	switch {
 	case errors.As(err, &dns) && !dns.IsTimeout:
-		return &pageError{"Couldn't find that address. Check the spelling and your internet. If the page is private, turn on the VPN you use for it.", true}
+		return &pageError{text: "Couldn't find that address. Check the spelling and your internet. If the page is private, turn on the VPN you use for it.", answers: true}
 	case errors.As(err, &cert):
-		return &pageError{"The page's security certificate isn't right, so nothing was sent. Check the address.", true}
+		return &pageError{text: "The page's security certificate isn't right, so nothing was sent. Check the address.", answers: true}
 	case strings.Contains(err.Error(), "server gave HTTP response to HTTPS client"):
-		return &pageError{"The page only answers to http://, not https://. Check the address.", true}
+		return &pageError{text: "The page only answers to http://, not https://. Check the address.", answers: true}
 	case errors.Is(err, context.DeadlineExceeded):
-		return &pageError{"The page took too long to answer. It may be down, or need a VPN.", true}
+		return &pageError{text: "The page took too long to answer. It may be down, or need a VPN.", answers: true}
 	}
-	return &pageError{"The page didn't answer. It may be down, or need a VPN.", true}
+	return &pageError{text: "The page didn't answer. It may be down, or need a VPN.", answers: true}
 }
 
-func refusal(r *http.Response, said string) error {
+func refusal(c config, r *http.Response, said string) error {
 	said = oneLine(said)
+	if isHosted(c.Address) {
+		return hostedRefusal(c, r.StatusCode, said)
+	}
 	switch code := r.StatusCode; {
 	case code >= 300 && code < 400:
 		where := ""
 		if u, err := r.Location(); err == nil {
 			where = " (" + u.Scheme + "://" + u.Host + ")"
 		}
-		return &pageError{"The address leads somewhere else" + where + ", so nothing was sent. It may want a login first, or have a new address.", true}
+		return &pageError{text: "The address leads somewhere else" + where + ", so nothing was sent. It may want a login first, or have a new address.", answers: true}
 	case code == 400 && strings.Contains(said, "unknown player"):
-		return &pageError{"The page doesn't know that player name. Check the spelling with whoever runs the page.", true}
+		return &pageError{text: "The page doesn't know that player name. Check the spelling with whoever runs the page.", answers: true, refused: true}
 	case code == 401 || code == 403:
-		return &pageError{"The page didn't let us in. Ask whoever runs it if you need a key or a VPN.", true}
+		return &pageError{text: "The page didn't let us in. Check the password, or ask whoever runs the page if you need one or a VPN.", answers: true, refused: true, password: true}
 	case code == 404 || code == 405:
-		return &pageError{"There's no Journey page at that address.", true}
+		return &pageError{text: "There's no Journey page at that address.", answers: true}
 	case code == 200 && said == "":
-		return &pageError{"Something answered, but it isn't a Journey page. Check the address.", true}
+		return &pageError{text: "Something answered, but it isn't a Journey page. Check the address.", answers: true}
 	case code == 507:
-		return &pageError{"The page has no room left. Tell whoever runs it.", false}
+		return &pageError{text: "The page has no room left. Tell whoever runs it."}
 	case said != "":
-		return &pageError{fmt.Sprintf("The page said no: %s (%d).", said, code), false}
+		return &pageError{text: fmt.Sprintf("The page said no: %s (%d).", said, code)}
 	default:
-		return &pageError{fmt.Sprintf("The page has a problem right now (error %d).", code), false}
+		return &pageError{text: fmt.Sprintf("The page has a problem right now (error %d).", code)}
 	}
 }
 

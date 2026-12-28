@@ -209,6 +209,7 @@ func TestAddress(t *testing.T) {
 		"":                                       "",
 		"two words":                              "",
 		"https://me:secret@example.org":          "",
+		goodKey:                                  "",
 		"javascript://example.org/%0aalert(1)//": "",
 	} {
 		got, err := cleanAddress(in)
@@ -229,7 +230,7 @@ func TestAddress(t *testing.T) {
 
 func TestPageAnswers(t *testing.T) {
 	p := newPage(t)
-	c := config{Address: p.URL, Player: "x"}
+	c := config{Address: p.URL, Player: "x", Key: "0123456789abcdef"}
 	for _, x := range []struct {
 		status     int
 		body, want string
@@ -238,6 +239,8 @@ func TestPageAnswers(t *testing.T) {
 		{302, "", "leads somewhere else (https://login.example)"},
 		{200, "<html>login</html>", "isn't a Journey page"},
 		{200, `{"ok": false, "error": "no\u001b[2J way"}`, "no [2J way"},
+		{403, `{"ok": false, "error": "wrong key"}`, "Check the password"},
+		{500, `{"ok": false, "error": "what is 0123456789abcdef"}`, "what is ... (500)"},
 		{403, "Forbidden", "didn't let us in"}, {404, "", "no Journey page"},
 		{507, `{"ok": false, "error": "no room left"}`, "no room"}, {502, "bad", "error 502"},
 	} {
@@ -431,4 +434,239 @@ func TestNobodyThere(t *testing.T) {
 	if _, err := os.Stat(string(d)); err == nil {
 		t.Fatal("something was saved", out.String())
 	}
+}
+
+const goodKey = "journey-abcdefghijkmnpqrstuvwxyz23456789"
+
+// site answers like journeys.visner.org: one page "testa" with goodKey, and one "other".
+type site struct {
+	*httptest.Server
+	mu    sync.Mutex
+	no    int // when set: every upload gets this
+	error string
+	posts []string
+}
+
+func newSite(t *testing.T) *site {
+	s := &site{}
+	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		say := func(code int, why string) {
+			w.WriteHeader(code)
+			json.NewEncoder(w).Encode(map[string]any{"ok": code == 200, "error": why})
+		}
+		if r.Method == "GET" {
+			if name := strings.TrimPrefix(r.URL.Path, "/api/page/"); name == "testa" || name == "other" {
+				say(200, "")
+			} else {
+				say(404, "no page with that name")
+			}
+			return
+		}
+		var data struct {
+			Player string
+			Lines  []any
+		}
+		json.NewDecoder(r.Body).Decode(&data)
+		s.posts = append(s.posts, fmt.Sprintf("%s %s %d", r.URL.Path, data.Player, len(data.Lines)))
+		switch {
+		case s.no == -1:
+			w.WriteHeader(403)
+			io.WriteString(w, "<html>blocked</html>")
+		case s.no != 0:
+			say(s.no, s.error)
+		case r.Header.Get("X-Journey-Key") != goodKey:
+			say(403, "wrong password")
+		case data.Player != "testa":
+			say(400, "unknown player for this key")
+		default:
+			fmt.Fprintf(w, `{"ok": true, "added": %d}`, len(data.Lines))
+		}
+	}))
+	t.Cleanup(s.Close)
+	was := hosted
+	hosted = s.URL
+	t.Cleanup(func() { hosted = was })
+	return s
+}
+
+func (s *site) answer(code int, why string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.no, s.error = code, why
+}
+
+func has(t *testing.T, text string, parts ...string) {
+	t.Helper()
+	for _, p := range parts {
+		if !strings.Contains(text, p) {
+			t.Fatalf("no %q in:\n%s", p, text)
+		}
+	}
+}
+
+func typed(c *config, lines ...string) (bool, string) {
+	var out bytes.Buffer
+	ok := answers(newUI(strings.NewReader(strings.Join(lines, "\n")+"\n"), &out), c)
+	return ok, out.String()
+}
+
+func TestPageName(t *testing.T) {
+	for in, want := range map[string]string{
+		"testa": "testa", " Testa-2 ": "testa-2", "https://journeys.visner.org/testa": "testa",
+		"journeys.visner.org/Testa/": "testa", "http://journeys.visner.org/testa?x=1#top": "testa", "/testa": "testa",
+		"<https://journeys.visner.org/testa>": "testa",
+		"":                                    "", "ab": "", "two words": "", "a--b": "", strings.Repeat("a", 25): "",
+		"https://journeys.visner.org": "", "https://journeys.visner.org/new": "", "https://journeys.visner.org/a/b": "",
+		"https://example.org/testa": "", "journey.visner.org": "", goodKey: "", "https://journeys.visner.org/" + goodKey: "",
+	} {
+		got, err := pageName(in)
+		if got != want || (err == nil) != (want != "") {
+			t.Errorf("%q: %q %v", in, got, err)
+		}
+		if err != nil && strings.Contains(err.Error(), goodKey) {
+			t.Error("shows the password")
+		}
+	}
+}
+
+func TestHostedQuestions(t *testing.T) {
+	newSite(t)
+	wrong := "journey-" + strings.Repeat("z", 32)
+
+	var c config
+	ok, out := typed(&c, "", "", goodKey, hosted+"/Testa", "", "journey-short", " "+strings.ToUpper(goodKey)+" ")
+	eq(t, ok, true)
+	eq(t, c, config{Address: hosted, Player: "testa", Key: goodKey})
+	has(t, out, "Make one first, it's free: "+hosted+"/new", "looks like your password", "can't show it again", "not the whole password", "name and password are right")
+
+	c = config{}
+	_, out = typed(&c, "", "testa", wrong, "", "", "", goodKey) // the wrong one isn't offered again
+	eq(t, c.Key, goodKey)
+	has(t, out, "The password isn't right. The page \"testa\" is there")
+	c = config{}
+	ok, out = typed(&c, "1", "nobody", wrong, "n")
+	eq(t, ok, false)
+	has(t, out, `There's no page called "nobody", and no page with that password.`, "Nothing was changed")
+	c = config{}
+	_, out = typed(&c, "1", "nobody", goodKey, "y", "", "testa", "")
+	has(t, out, `There's no page called "nobody". The password is right`, "are right.")
+	c = config{}
+	_, out = typed(&c, "1", "other", goodKey, "n")
+	has(t, out, `The password is for another page, not for "other".`)
+
+	// To another server and back: the password doesn't go along.
+	p := newPage(t)
+	c = config{Address: hosted, Player: "testa", Key: goodKey, Folder: "/f"}
+	ok, _ = typed(&c, "2", strings.Replace(p.URL, "127.0.0.1", "localhost", 1), "me", "")
+	eq(t, ok, true)
+	eq(t, p.keys, []string{""})
+	c.Key = "theirs"
+	_, out = typed(&c, "", p.URL, "", "")
+	eq(t, p.keys[1], "")
+	eq(t, c.Folder, "/f")
+	// The site's address typed as your own server.
+	c = config{}
+	ok, out = typed(&c, "2", hosted+"/testa", "", goodKey)
+	eq(t, ok, true)
+	eq(t, c.Player, "testa")
+	has(t, out, "only its name and password are needed")
+	// Another address typed as the page's name.
+	c = config{}
+	ok, _ = typed(&c, "1", "http://localhost:1/x", "y", p.URL, "me", "k")
+	eq(t, ok, true)
+	eq(t, c, config{Address: p.URL, Player: "me", Key: "k"})
+}
+
+func TestHostedAnswers(t *testing.T) {
+	s := newSite(t)
+	c := config{Address: hosted, Player: "testa", Key: goodKey}
+	for _, x := range []struct {
+		code    int
+		said    string
+		want    string
+		answers bool
+	}{
+		{403, "this page was taken down", "taken down", true},
+		{429, "too many uploads this hour, the rest comes later", "limit for this hour", false},
+		{429, "enough for today, the rest comes tomorrow", "limit for today", false},
+		{429, "too many at once, wait a minute", "busy", false},
+		{503, "busy, it's tried again by itself", "busy", false},
+		{507, "no room left", "Your page is full", false},
+		{415, "send it unpacked", "said no: send it unpacked", false},
+		{-1, "", "doesn't know (403)", false}, // not the site itself: don't blame the password
+	} {
+		s.answer(x.code, x.said)
+		var pe *pageError
+		if err := check(c); !errors.As(err, &pe) || !strings.Contains(pe.text, x.want) || pe.answers != x.answers {
+			t.Errorf("%d %s: %v", x.code, x.said, err)
+		}
+	}
+	s.answer(0, "")
+	s.Close()
+	ok, out := typed(&c, "", "", "", "", "n") // tries once more, then goes on
+	eq(t, ok, true)
+	eq(t, strings.Count(out, "Check your internet"), 2)
+}
+
+// Settings written by 0.1.0, which had the site's address, or the page's own, typed in.
+func TestOldSettings(t *testing.T) {
+	s := newSite(t)
+	d, game := dir(t.TempDir()), t.TempDir()
+	write(t, filepath.Join(game, "AddonSaveData", "one", "FightNotes_0_Acct.xml"), xmlOf("1798422800;level;3"))
+	for _, address := range []string{hosted, hosted + "/testa"} {
+		write(t, d.path("settings.json"), fmt.Sprintf(`{"address": %q, "player": "testa", "key": %q, "folder": %q}`, address, goodKey, game))
+		before, _ := os.ReadFile(d.path("settings.json"))
+		if _, err := d.once(true); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		status(newUI(strings.NewReader(""), &out), d)
+		has(t, out.String(), hosted+"/testa\n", "Password           saved")
+		if strings.Contains(out.String(), goodKey) {
+			t.Fatal("shows the password")
+		}
+		after, _ := os.ReadFile(d.path("settings.json"))
+		eq(t, string(after), string(before))
+		c, _ := d.loadConfig()
+		ok, _ := typed(&c, "", "", "") // Enter keeps everything
+		eq(t, ok, true)
+		eq(t, c, config{Address: hosted, Player: "testa", Key: goodKey, Folder: game})
+	}
+	eq(t, s.posts, []string{"/api/notes testa 1", "/api/notes testa 0", "/testa/api/notes testa 1", "/api/notes testa 0"})
+}
+
+func TestPasswordStaysSecret(t *testing.T) {
+	s := newSite(t)
+	d, game := dir(t.TempDir()), t.TempDir()
+	write(t, filepath.Join(game, "AddonSaveData", "one", "FightNotes_0_Acct.xml"), xmlOf("1798422800;level;3"))
+	d.saveConfig(config{Address: hosted, Player: "testa", Key: goodKey, Folder: game})
+	s.answer(418, "you sent "+goodKey)
+	var out bytes.Buffer
+	sendNow(newUI(strings.NewReader(""), &out), d)
+	status(newUI(strings.NewReader(""), &out), d)
+	done := make(chan int)
+	go func() { done <- run(d, 100*time.Millisecond, nil) }()
+	waitFor(5*time.Second, func() bool { b, _ := os.ReadFile(d.path("log.txt")); return strings.Contains(string(b), "418") })
+	d.stopRunning()
+	<-done
+	log, _ := os.ReadFile(d.path("log.txt"))
+	sent, _ := os.ReadFile(d.path("sent.json"))
+	has(t, string(log), "418")
+	if strings.Contains(out.String()+string(log)+string(sent), goodKey) {
+		t.Fatal(out.String(), string(log), string(sent))
+	}
+}
+
+func TestNext(t *testing.T) {
+	say := func(c config, ready, byItself bool) string {
+		var out bytes.Buffer
+		next(newUI(strings.NewReader(""), &out), c, ready, byItself)
+		return out.String()
+	}
+	c := config{Address: hosted, Player: "Testa", Folder: "/x"}
+	has(t, say(c, true, true), "Log out", "by itself", hosted+"/testa")
+	has(t, say(c, true, false), "Send now")
+	has(t, say(config{Address: "https://x.example", Player: "me"}, false, true), "Play WildStar once", "Change the settings")
 }

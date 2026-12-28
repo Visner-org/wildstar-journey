@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"runtime"
 	"strconv"
@@ -17,8 +18,114 @@ func plain(s string) bool {
 
 var errNoAnswer = errors.New("no answer")
 
-// questions asks for the address, the name and the key. Enter keeps what was there.
+// questions asks where the page is, its name and its password. Enter keeps what was there.
 func questions(u *ui, c *config) error {
+	def := "1"
+	if c.Address != "" && !isHosted(c.Address) {
+		def = "2"
+	}
+	u.say("Where is your page?")
+	u.say("  1  On %s", siteName())
+	u.say("  2  On your own server")
+	for {
+		where := u.ask("Type 1 or 2, or just press Enter for "+def+":", "")
+		if u.gone {
+			return errNoAnswer
+		}
+		if where == "" {
+			where = def
+		}
+		u.say("")
+		switch where {
+		case "1":
+			return hostedQuestions(u, c)
+		case "2":
+			return ownQuestions(u, c)
+		}
+		u.say("  Please type 1 or 2.")
+	}
+}
+
+func pasteHint() string {
+	switch runtime.GOOS {
+	case "windows":
+		return "To paste here, press Ctrl+V or click the right mouse button."
+	case "darwin":
+		return "To paste here, press Command+V."
+	}
+	return "To paste here, press Ctrl+Shift+V."
+}
+
+func hostedQuestions(u *ui, c *config) error {
+	if !isHosted(c.Address) { // another place: that name and password are no use here
+		*c = config{Folder: c.Folder}
+	}
+	c.Address = hosted
+	if c.Player == "" {
+		u.say("No page yet? Make one first, it's free: %s/new", hosted)
+		u.say("Pick a name there and save the password you get. Then come back here.")
+		u.say("%s", pasteHint())
+		u.say("")
+	}
+	for {
+		s := u.ask("Your page's name:", c.Player)
+		if u.gone {
+			return errNoAnswer
+		}
+		name, err := pageName(s)
+		if s == "" {
+			err = fmt.Errorf("a name is needed. No page yet? Make one at %s/new", hosted)
+		}
+		if err == errOtherSite {
+			u.say("  That address isn't on %s.", siteName())
+			if u.yes("  Is it your own server?", false) {
+				u.say("")
+				if a, err := cleanAddress(s); err == nil {
+					*c = config{Address: a, Folder: c.Folder}
+				}
+				return ownQuestions(u, c)
+			}
+			if u.gone {
+				return errNoAnswer
+			}
+			continue
+		}
+		if err != nil {
+			u.say("  Sorry, %v.", err)
+			continue
+		}
+		c.Player = name
+		break
+	}
+	for {
+		q := "Your page's password:"
+		if c.Key != "" {
+			q = "Your page's password (Enter keeps the one you have):"
+		}
+		k := strings.ToLower(strings.Trim(u.ask(q, ""), `"' `))
+		switch {
+		case u.gone:
+			return errNoAnswer
+		case k == "" && c.Key != "":
+			return nil
+		case k == "":
+			u.say("  You got it when you made the page. The site can't show it again.")
+			u.say("  Lost it? Then make a new page: %s/new", hosted)
+		case !goodPassword.MatchString(k):
+			u.say("  Sorry, that's not the whole password. It's \"journey-\" and then 32 letters")
+			u.say("  and numbers. Copy it again, all of it.")
+		default:
+			c.Key = k
+			return nil
+		}
+	}
+}
+
+func ownQuestions(u *ui, c *config) error {
+	old := *c
+	if isHosted(c.Address) {
+		*c = config{Folder: c.Folder}
+	}
 	for {
 		a, err := cleanAddress(u.ask("The page's address:", c.Address))
 		if u.gone {
@@ -27,6 +134,16 @@ func questions(u *ui, c *config) error {
 		if err != nil {
 			u.say("  Sorry, %v.", err)
 			continue
+		}
+		if strings.HasSuffix(a, "://"+siteName()) || strings.Contains(a, "://"+siteName()+"/") {
+			u.say("  That's on %s, so only its name and password are needed.", siteName())
+			if isHosted(old.Address) {
+				*c = old
+			}
+			if name, err := pageName(a); err == nil {
+				*c = config{Address: hosted, Player: name, Folder: c.Folder}
+			}
+			return hostedQuestions(u, c)
 		}
 		if openToOthers(a) {
 			u.say("  Careful: with http:// (no s) others on the way can read what you send.")
@@ -38,13 +155,24 @@ func questions(u *ui, c *config) error {
 				continue
 			}
 		}
+		if !sameHost(a, c.Address) {
+			c.Key = "" // it was for another server
+		}
 		c.Address = a
 		break
 	}
 	for {
-		p := u.ask("Your player name on the page (ask whoever runs it):", c.Player)
+		q := "Your player name on the page:"
+		if c.Player == "" {
+			q = "Your player name on the page (\"me\" if you didn't change it):"
+		}
+		p := u.ask(q, c.Player)
 		if u.gone {
 			return errNoAnswer
+		}
+		if looksLikePassword(p) {
+			u.say("  Sorry, that looks like your password. The name comes first.")
+			continue
 		}
 		if p == "" || len(p) > 64 || !plain(p) {
 			u.say("  Sorry, a name is needed (at most 64 letters).")
@@ -54,9 +182,9 @@ func questions(u *ui, c *config) error {
 		break
 	}
 	for {
-		q := "Key, if you were given one (Enter for none):"
+		q := "Password, if you set one (Enter for none):"
 		if c.Key != "" {
-			q = "Key (Enter keeps the one you have, - removes it):"
+			q = "Password (Enter keeps the one you have, - removes it):"
 		}
 		k := u.ask(q, "")
 		if u.gone {
@@ -65,12 +193,60 @@ func questions(u *ui, c *config) error {
 		if k == "-" {
 			c.Key = ""
 		} else if strings.ContainsFunc(k, func(r rune) bool { return r < 32 || r > 126 }) || len(k) > 500 {
-			u.say("  Sorry, that can't be a key.")
+			u.say("  Sorry, that can't be a password.")
 			continue
 		} else if k != "" {
 			c.Key = k
 		}
 		return nil
+	}
+}
+
+func sameHost(a, b string) bool {
+	x, err1 := url.Parse(a)
+	y, err2 := url.Parse(b)
+	return err1 == nil && err2 == nil && x.Hostname() == y.Hostname()
+}
+
+// answers asks until the page says they're right, or can't say. False: stop, and keep the old settings.
+func answers(u *ui, c *config) bool {
+	for {
+		if err := questions(u, c); err != nil {
+			u.say("\nStopped: there was no answer. Nothing was changed.")
+			return false
+		}
+		for {
+			u.say("\nChecking...")
+			err := check(*c)
+			if err == nil {
+				if c.Key != "" {
+					u.say("OK: the name and password are right.")
+				} else {
+					u.say("OK: the page answered.")
+				}
+				return true
+			}
+			u.say("NOT YET: %s", err)
+			var pe *pageError
+			errors.As(err, &pe)
+			if pe != nil && pe.answers {
+				if u.yes("Change your answers?", pe.refused) {
+					if pe.password {
+						c.Key = ""
+					}
+					u.say("")
+					break // ask again
+				}
+				if pe.refused && isHosted(c.Address) {
+					u.say("Nothing was changed. Open this program again when you have the right ones.")
+					return false
+				}
+			} else if u.yes("Try again now?", true) {
+				continue
+			}
+			u.say("OK, it can try again later.")
+			return true
+		}
 	}
 }
 
@@ -138,94 +314,95 @@ func expandPercent(s string) string {
 
 func setup(u *ui, d dir) int {
 	c, _ := d.loadConfig()
-	u.say("Journey uploader setup")
-	u.say("It sends your WildStar notes (levels, quests, places, fights) to your Journey page.")
+	u.say("JOURNEY UPLOADER SETUP")
+	u.say("This sends your WildStar notes (levels, quests, places, fights) to your")
+	u.say("Journey page. Answer a few questions and it does the rest.")
 	u.say("")
-	first := true
-	addonReady := false
-	for {
-		if err := questions(u, &c); err != nil {
-			u.say("\nStopped: there was no answer.")
-			if first {
-				u.say("Nothing was changed.")
-			}
-			return 1
-		}
-		if first {
-			first = false
-			u.say("")
-			c.Folder = chooseFolder(u, c.Folder)
-			if c.Folder != "" {
-				before, wrote, err := installAddon(c.Folder)
-				addonReady = err == nil
-				switch {
-				case err != nil:
-					u.say("The add-on couldn't be put in: %v.", err)
-				case wrote && before != "":
-					u.say("Updated the Fight Notes add-on from %s to %s.", before, ourAddon())
-				case wrote:
-					u.say("Installed the Fight Notes add-on %s.", ourAddon())
-				default:
-					u.say("The Fight Notes add-on is there already (%s).", before)
-				}
-				if wrote {
-					u.say("If the game is open, close it and start it again.")
-				}
-			}
-		}
-		if err := d.saveConfig(c); err != nil {
-			u.say("Couldn't save the settings: %v", err)
-			return 1
-		}
-		u.say("\nTrying the page...")
-		res, err := d.once(true)
-		if err == nil {
-			if res.Lines > 0 {
-				u.say("IT WORKED: sent %s, %d of them new.", count(res.Lines), res.Added)
-			} else {
-				u.say("IT WORKED: the page answered. There are no notes to send yet.")
-			}
-			break
-		}
-		u.say("NOT YET: %s", err)
-		var pe *pageError
-		if !errors.As(err, &pe) || !pe.answers || !u.yes("Change your answers?", false) {
-			u.say("Your settings are saved, and it can try again later.")
-			break
-		}
-		u.say("")
+	if !answers(u, &c) {
+		return 1
 	}
 
 	u.say("")
-	code := 0
+	addonReady := false
+	c.Folder = chooseFolder(u, c.Folder)
+	if c.Folder != "" {
+		before, wrote, err := installAddon(c.Folder)
+		addonReady = err == nil
+		switch {
+		case err != nil:
+			u.say("The add-on couldn't be put in: %v.", err)
+		case wrote && before != "":
+			u.say("Updated the Fight Notes add-on from %s to %s.", before, ourAddon())
+		case wrote:
+			u.say("Installed the Fight Notes add-on %s.", ourAddon())
+		default:
+			u.say("The Fight Notes add-on is there already (%s).", before)
+		}
+		if wrote {
+			u.say("If the game is open, close it and start it again.")
+		}
+	}
+	if err := d.saveConfig(c); err != nil {
+		u.say("Couldn't save the settings: %v", err)
+		return 1
+	}
+	u.say("Your settings are saved.")
+
+	res, err := d.once(true)
+	switch {
+	case err != nil:
+		u.say("NOT SENT YET: %s", err)
+	case res.Lines > 0:
+		u.say("IT WORKED: sent %s, %d of them new.", count(res.Lines), res.Added)
+	default:
+		u.say("IT WORKED. There are no notes to send yet: they come when you play.")
+	}
+
+	u.say("")
+	code, byItself := 0, false
 	if u.yes("Start it with the computer, so your notes are sent by themselves?", true) {
 		if err := startWithComputer(d); err != nil {
 			u.say("That didn't work: %v", err)
-			u.say("You can still open this program and choose \"Send now\".")
 			code = 1
-		} else if waitFor(8*time.Second, d.running) {
+		} else if byItself = true; waitFor(8*time.Second, d.running) {
 			u.say("Done. It's running now and looks for new notes every two minutes.")
 			u.say("You can delete the file you downloaded; it keeps its own copy.")
 		} else {
-			u.say("Done. It starts the next time you log in.")
+			u.say("Done. It starts the next time you log in to this computer.")
 		}
 	} else {
 		d.stopRunning()
 		if err := startupOff(d); err != nil {
 			u.say("Couldn't take it out of start-up: %v", err)
 		}
-		u.say("Fine. Open this program and choose \"Send now\" when you want to send.")
 	}
 	u.say("")
-	switch {
-	case c.Folder == "":
-		u.say("Next: play WildStar once, then open this program again and choose \"Change the settings\",")
-		u.say("so it can put the add-on in.")
-	case addonReady:
-		u.say("Next: play. Type /fn in the game's chat to see that the add-on is on.")
-		u.say("The game saves the notes when you log out (or type /reloadui).")
-	}
+	next(u, c, addonReady, byItself)
 	return code
+}
+
+// next says what the person does from here.
+func next(u *ui, c config, addonReady, byItself bool) {
+	u.say("WHAT HAPPENS NOW")
+	if !addonReady {
+		if c.Folder == "" {
+			u.say("  1  Play WildStar once, then close it.")
+		} else {
+			u.say("  1  Close WildStar.")
+		}
+		u.say("  2  Open this program again and choose \"Change the settings\", so it can")
+		u.say("     put the add-on in. Press Enter at every question to keep your answers.")
+		return
+	}
+	u.say("  1  Play WildStar. Type /fn in the game's chat to see that the add-on is on.")
+	u.say("  2  Log out when you're done: that's when the game saves your notes.")
+	if byItself {
+		u.say("  3  Your page updates by itself a few minutes later.")
+	} else {
+		u.say("  3  Open this program and choose \"Send now\".")
+	}
+	u.say("")
+	u.say("Your page: %s", c.link())
 }
 
 func startWithComputer(d dir) error {
@@ -275,10 +452,12 @@ func status(u *ui, d dir) int {
 	s := d.loadState()
 	show := func(what, value string) { u.say("  %-18s %s", what, value) }
 	u.say("Journey uploader %s", version)
-	show("Page", c.Address)
-	show("Player", c.Player)
+	show("Page", c.link())
+	if !isHosted(c.Address) {
+		show("Player", c.Player)
+	}
 	if c.Key != "" {
-		show("Key", "set")
+		show("Password", "saved")
 	}
 	folder := c.Folder
 	if folder == "" {
