@@ -21,11 +21,13 @@ The parts:
 
 - **Fight Notes**, an add-on that writes down what happens in the game.
 - **The uploader** (optional), a small program that sends those notes to your page.
-- **The page**, which you run yourself.
+- **The page**, hosted for you at [journeys.visner.org](https://journeys.visner.org) or run by yourself.
 
 ## 1. Choose where the page lives
 
-- **Your own PC.** The easiest, and only you can see it. You need [Python](https://www.python.org/downloads/) 3.9 or newer.
+- **Hosted for you.** The easiest: [make a page](https://journeys.visner.org/new), free. Pick a name and keep the key you get.
+  Everyone with the address can see the page, without times of day, bookmarks or other players' names. You can delete it any time.
+- **Your own PC.** Only you can see it. You need [Python](https://www.python.org/downloads/) 3.9 or newer.
   Download this project, open a terminal in its `server` folder and run:
 
   ```
@@ -35,7 +37,6 @@ The parts:
   On Windows it's `py journey.py`. Leave it running while you want to see or fill the page, and open
   <http://localhost:5087>. To see it with a made-up character first, run `python3 journey.py demo`.
 - **Your own server.** So you can open it from other places or share it: see [server/README.md](server/README.md).
-- **A page hosted for you.** Maybe later. There isn't one now.
 
 ## 2. Install the add-on
 
@@ -53,7 +54,8 @@ If you'll use the uploader, skip this: it installs the add-on for you. By hand:
 ### Only the add-on: copy and paste
 
 1. In the game, type `/fn copy` and press **Copy my notes**. No `/reloadui` needed: it has everything up to that second.
-2. On your page, press **Add notes** at the bottom, paste, and press **Add**.
+2. Paste it on your page: at [journeys.visner.org/manage](https://journeys.visner.org/manage) if it's hosted for you, or with
+   **Add notes** at the bottom of a page you run yourself.
 
 ### Add-on + uploader: automatic
 
@@ -63,9 +65,9 @@ README in the zip says what to do. The Mac one hasn't been tried on a real Mac y
 
 It asks for:
 
-- **The page's address:** `http://localhost:5087` if it's on this PC.
-- **Your player name:** `me`, unless you changed it.
-- **A key:** only if you set one.
+- **The page's address:** `https://journeys.visner.org`, or `http://localhost:5087` if it's on this PC.
+- **Your player name:** your page's name. On a page you run yourself it's `me`, unless you changed it.
+- **A key:** the one you got with your page. On a page you run yourself, only if you set one.
 
 ## Good to know
 
