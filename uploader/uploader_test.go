@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -248,6 +249,29 @@ func TestPageAnswers(t *testing.T) {
 	}
 	p.Close()
 	if _, err := post(c, nil); err == nil || !strings.Contains(err.Error(), "didn't answer") {
+		t.Error(err)
+	}
+}
+
+func TestBitByBit(t *testing.T) {
+	pause = 0
+	left := 1500
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := min(left, 600)
+		left -= n
+		if left > 0 {
+			w.WriteHeader(503)
+		}
+		fmt.Fprintf(w, `{"ok": %t, "error": "a part", "more": %t, "added": %d}`, left == 0, left > 0, n)
+	}))
+	defer s.Close()
+	c := config{Address: s.URL, Player: "x"}
+	if n, err := post(c, nil); n != 1500 || err != nil {
+		t.Error(n, err)
+	}
+	p := newPage(t)
+	p.set(503, `{"ok": false, "more": true, "added": 0}`) // nothing taken: don't keep trying
+	if _, err := post(config{Address: p.URL, Player: "x"}, nil); !errors.Is(err, errMore) {
 		t.Error(err)
 	}
 }

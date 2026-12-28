@@ -20,6 +20,12 @@ import (
 const (
 	maxLines = 5000       // in one post; the page takes 10,000
 	maxBytes = 900 * 1024 // and 1.5 MB
+	maxTries = 30         // of one post, when the page takes it bit by bit
+)
+
+var (
+	errMore = errors.New("The page took a part of the notes. The rest follows by itself.")
+	pause   = time.Second
 )
 
 // cleanAddress takes what a person pastes and returns the page's plain address.
@@ -99,11 +105,18 @@ func batches(notes []note) [][]note {
 
 func post(c config, notes []note) (added int, err error) {
 	for _, part := range batches(notes) {
-		n, err := postOne(c, part)
-		if err != nil {
-			return added, err
+		for try := 1; ; try++ {
+			n, err := postOne(c, part)
+			added += n
+			if err == nil {
+				break
+			}
+			// A busy page may take only some of them at a time: it keeps those, and the same part again brings the rest.
+			if !errors.Is(err, errMore) || n == 0 || try == maxTries {
+				return added, err
+			}
+			time.Sleep(pause)
 		}
-		added += n
 	}
 	return added, nil
 }
@@ -137,11 +150,15 @@ func postOne(c config, notes []note) (int, error) {
 	var answer struct {
 		OK    bool   `json:"ok"`
 		Added int    `json:"added"`
+		More  bool   `json:"more"`
 		Error string `json:"error"`
 	}
 	bad := json.Unmarshal(raw, &answer) != nil
 	if r.StatusCode == 200 && !bad && answer.OK {
 		return answer.Added, nil
+	}
+	if r.StatusCode == 503 && !bad && answer.More {
+		return answer.Added, errMore
 	}
 	return 0, refusal(r, answer.Error)
 }
