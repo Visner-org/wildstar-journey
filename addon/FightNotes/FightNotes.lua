@@ -3,7 +3,7 @@
 -- Lines are "time;kind;text", and other programs read them: keep that the same.
 -- Copyright (C) 2026 Visner-org. GPL-3.0-or-later, see LICENSE.
 --
--- /fn shows the counts, /fn mark adds a note by hand.
+-- /fn shows the counts, /fn copy opens a window that copies the notes, /fn mark adds a note by hand.
 
 require "Apollo"
 require "GameLib"
@@ -13,7 +13,7 @@ pcall(require, "ApolloTimer")
 local FightNotes = {}
 FightNotes.__index = FightNotes
 
-local VERSION = "0.2.3"   -- toc.xml's
+local VERSION = "0.3.0"   -- toc.xml's
 local MAX_LINES = 6000
 
 local function call(obj, method)
@@ -41,6 +41,63 @@ end
 local function named(unit)
 	if call(unit, "GetType") == "Player" and not call(unit, "IsThePlayer") then return "a player" end
 	return clean(call(unit, "GetName"))
+end
+
+-- The notes as text to paste on a page. Working notes stay out, and so do names of other players that
+-- versions before 0.2.3 wrote down.
+local function to_text(lines)
+	local mine, creatures, out = {}, {}, { "FightNotes 1" }
+	for _, line in ipairs(lines) do
+		local kind, text = line:match("^%d+;([%w-]+);(.*)$")
+		if kind == "who" then
+			mine[text:match("^(.-) |") or ""] = true
+		elseif kind == "foe" and not text:find(" type Player ", 1, true) then
+			creatures[text:match("^(.-) id %d+ ") or ""] = true
+		end
+	end
+	for _, line in ipairs(lines) do
+		local kind, text = line:match("^%d+;([%w-]+);(.*)$")
+		local keep = kind and kind ~= "shape" and kind ~= "foe-end"
+		if kind == "foe" then
+			keep = not text:find(" type Player ", 1, true)
+		elseif kind == "death" then
+			keep = text:find("%(me%)$")
+		elseif kind == "kill" then
+			local victim, by = text:match("^(.*) by (.-)$")
+			keep = victim and creatures[victim]
+			if keep and not mine[by] then line = line:sub(1, #line - #by) .. "?" end
+		end
+		if keep then out[#out + 1] = line end
+	end
+	return table.concat(out, "\n") .. "\n", #out - 1
+end
+
+-- The copy window, made here so the add-on stays two files. The game only lets its own kind of button
+-- (ActionConfirmButton) put text on the clipboard.
+local function place(node, l, t, r, b, left, top, right, bottom)
+	node.LAnchorPoint, node.TAnchorPoint, node.RAnchorPoint, node.BAnchorPoint = l, t, r, b
+	node.LAnchorOffset, node.TAnchorOffset, node.RAnchorOffset, node.BAnchorOffset = left, top, right, bottom
+	return node
+end
+local function button(node)
+	node.__XmlNode, node.ButtonType, node.Base, node.Font = "Control", "PushButton", "BK3:btnHolo_Blue_Med", "CRB_Button"
+	node.DT_CENTER, node.DT_VCENTER, node.BGColor, node.TextColor = 1, 1, "white", "white"
+	-- Placed like the buttons in the game's own error window: any lower, and only their upper half takes clicks.
+	node.RelativeToClient, node.NoClip = 0, 1
+	node.NormalTextColor, node.PressedTextColor = "UI_BtnTextHoloNormal", "UI_BtnTextHoloPressed"
+	node.FlybyTextColor, node.PressedFlybyTextColor = "UI_BtnTextHoloFlyby", "UI_BtnTextHoloPressedFlyby"
+	return node
+end
+local function copy_form()
+	return { __XmlNode = "Forms",
+		place({ __XmlNode = "Form", Name = "FightNotesCopy", Class = "Window", Template = "Holo_Medium", UseTemplateBG = 1,
+			Border = 1, Picture = 0, Moveable = 1, Escapable = 1, Overlapped = 1, SwallowMouseClicks = 1, BGColor = "white", TextColor = "white",
+			place({ __XmlNode = "Control", Name = "Words", Class = "Window", Font = "CRB_InterfaceMedium", TextColor = "UI_TextHoloBody",
+				BGColor = "white", RelativeToClient = 1, IgnoreMouse = 1, DT_WORDBREAK = 1, DT_CENTER = 1, Text = "" }, 0, 0, 1, 1, 20, 24, -20, -90),
+			place(button({ Name = "Copy", Class = "ActionConfirmButton", Text = "Copy my notes" }), 0.5, 1, 0.5, 1, -200, -110, 0, -37),
+			place(button({ Name = "Close", Class = "Button", Text = "Close",
+				{ __XmlNode = "Event", Name = "ButtonSignal", Function = "OnCloseCopy" } }), 0.5, 1, 0.5, 1, 10, -110, 200, -37),
+		}, 0.5, 0.5, 0.5, 0.5, -270, -140, 270, 140) }
 end
 
 local function say(text)
@@ -274,10 +331,34 @@ function FightNotes:OnSlash(_, args)
 	if (args or ""):lower():match("^%s*mark") then
 		self:Note("mark", "by hand")
 		say("marked.")
+	elseif (args or ""):lower():match("^%s*copy") then
+		self:OpenCopy()
 	else
-		say(string.format("%d fights this session, %d notes. They save at logout or /reloadui.",
+		say(string.format("%d fights this session, %d notes. They save at logout or /reloadui. /fn copy copies them.",
 			self.fights, #self.lines))
 	end
+end
+
+function FightNotes:OpenCopy()
+	self:OnCloseCopy()
+	local text, count = to_text(self.lines)
+	local ok = pcall(function()
+		self.copyWindow = Apollo.LoadForm(XmlDoc.CreateFromTable(copy_form()), "FightNotesCopy", nil, self)
+		self.copyWindow:FindChild("Words"):SetText(string.format(
+			"%d notes. Press the button, then paste them on your Journey page.", count))
+		self.copyWindow:FindChild("Copy"):SetActionData(GameLib.CodeEnumConfirmButtonType.CopyToClipboard, text)
+		self.copyWindow:Show(true)
+	end)
+	if not ok then
+		self:OnCloseCopy()
+		say("couldn't open the copy window. Your notes still save at logout or /reloadui.")
+	end
+end
+
+function FightNotes:OnCloseCopy()
+	local window = self.copyWindow
+	self.copyWindow = nil
+	if window then pcall(function() window:Destroy() end) end
 end
 
 function FightNotes:OnSave(level)

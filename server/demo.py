@@ -27,7 +27,7 @@ def notes(now):
             note("foe", f"{name} id {r.randrange(1000, 9999)} type NonPlayer rank {rank} level {level} health {health}", 200)
             note("kill", f"{name} by Tilly Copperwhisk", 40)
 
-        note("load", "0.2.3")
+        note("load", "0.3.0")
         note("who", WHO.format(level), 4)
         for n, place in enumerate(places):
             note("zone", f"{10 * i + n} {place}")

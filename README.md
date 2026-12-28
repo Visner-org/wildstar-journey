@@ -55,6 +55,7 @@ It asks for:
 - **The game saves notes only when you log out or type `/reloadui`.** Until then nothing new shows up. If the game crashes,
   the notes since the last save are lost.
 - `/fn` in the chat shows how many notes there are. `/fn mark` adds a bookmark to your page.
+- `/fn copy` opens a window that copies your notes as text, for a page with a paste box. This project's own page doesn't have one yet.
 - The add-on doesn't write down other players' names.
 - Anyone who can open your page can read it, including when you played.
 - Fan servers don't always send every event, so some moments may be missing.

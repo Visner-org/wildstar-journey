@@ -65,4 +65,28 @@ assert(addon.lines[n - 1]:find(";who;Me | Aurin | Stalker | Realm | level 4", 1,
 local fresh = getmetatable(addon):new() fresh:Note("load", "x") fresh:OnRestore(1, saved)
 assert(#fresh.lines == n + 1 and fresh.lines[n + 1]:find("load"))
 for i = 1, 7000 do fresh:Note("x", i) end assert(#fresh.lines == 6000)
+-- /fn copy
+local copied, form, shown, gone
+GameLib.CodeEnumConfirmButtonType = { CopyToClipboard = 7 }
+XmlDoc = { CreateFromTable = function(t) assert(t.__XmlNode == "Forms") form = t return t end }
+Apollo.LoadForm = function(_, name, _, o)
+	local function check(node)
+		for _, c in ipairs(node) do check(c) end
+		if node.__XmlNode == "Event" then assert(type(o[node.Function]) == "function") end
+	end
+	check(form) assert(form[1].Name == name)
+	return { Show = function() shown = true end, Destroy = function() gone = true end,
+		FindChild = function(_, child) return { SetText = function() end,
+			SetActionData = function(_, kind, t) assert(child == "Copy" and kind == 7) copied = t end } end }
+end
+local old = getmetatable(addon):new()
+old.lines = { "1700000000;load;0.2.2", "1700000001;who;Me | Aurin | Stalker | Realm | level 3", "1700000002;shape;x",
+	"1700000003;foe;Rival id 9 rank 3 type Player level 3 health 9", "1700000004;kill;Rival by Me",
+	"1700000005;foe;Bug id 8 rank 1 type NonPlayer level 3 health 9", "1700000006;kill;Bug by Me", "1700000007;kill;Bug by Rival",
+	"1700000008;death;Rival", "1700000009;death;Me (me)" }
+old:OnSlash(nil, "copy")
+assert(shown and copied == "FightNotes 1\n1700000000;load;0.2.2\n1700000001;who;Me | Aurin | Stalker | Realm | level 3\n"
+	.. "1700000005;foe;Bug id 8 rank 1 type NonPlayer level 3 health 9\n1700000006;kill;Bug by Me\n1700000007;kill;Bug by ?\n1700000009;death;Me (me)\n", copied)
+old:OnCloseCopy() assert(gone and old.copyWindow == nil)
+Apollo.LoadForm = function() error("no") end old:OnSlash(nil, "copy") assert(chat[#chat]:find("couldn't open"))
 print("ALL OK")
