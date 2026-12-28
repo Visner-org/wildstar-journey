@@ -40,7 +40,8 @@ The parts:
 
 ## 2. Install the add-on
 
-If you'll use the uploader, skip this: it installs the add-on for you. By hand:
+If you'll use the uploader, skip this: its setup installs the add-on for you. If it can't find WildStar, it asks you
+for the folder. To update the add-on later, open the newest uploader and choose **Change the settings**. By hand:
 
 1. Close the game.
 2. Download `FightNotes-addon.zip` from the [releases page](https://github.com/Visner-org/wildstar-journey/releases), and unpack its `FightNotes` folder into the game's `Addons` folder, so you get `Addons\FightNotes\toc.xml`.
