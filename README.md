@@ -7,10 +7,20 @@ in while you play.
 
 See a real one: <https://journey.visner.org>
 
-It has three parts:
+## Two ways to use it
+
+| | Only the add-on | Add-on + uploader |
+|---|---|---|
+| How notes get to your page | You copy and paste them: `/fn copy` in the game, then **Add notes** on the page | By themselves, a few minutes after you log out or type `/reloadui` |
+| Extra program | None | A small one that runs in the background |
+| Good for | Trying it out, a Mac, or if you'd rather not run a program | Not having to think about it |
+
+You can switch at any time, or use both: notes that are there already aren't added twice.
+
+The parts:
 
 - **Fight Notes**, an add-on that writes down what happens in the game.
-- **The uploader**, a small program that sends those notes to your page.
+- **The uploader** (optional), a small program that sends those notes to your page.
 - **The page**, which you run yourself.
 
 ## 1. Choose where the page lives
@@ -29,7 +39,7 @@ It has three parts:
 
 ## 2. Install the add-on
 
-The uploader can do this for you. By hand:
+If you'll use the uploader, skip this: it installs the add-on for you. By hand:
 
 1. Close the game.
 2. Download `FightNotes-addon.zip` from the [releases page](https://github.com/Visner-org/wildstar-journey/releases), and unpack its `FightNotes` folder into the game's `Addons` folder, so you get `Addons\FightNotes\toc.xml`.
@@ -38,7 +48,14 @@ The uploader can do this for you. By hand:
      `drive_c/users/<name>/AppData/Roaming/NCSOFT/WildStar/Addons`.
 3. Start the game. A few seconds after you're in, the chat says "Fight Notes: on".
 
-## 3. Run the uploader
+## 3. Get your notes onto the page
+
+### Only the add-on: copy and paste
+
+1. In the game, type `/fn copy` and press **Copy my notes**. No `/reloadui` needed: it has everything up to that second.
+2. On your page, press **Add notes** at the bottom, paste, and press **Add**.
+
+### Add-on + uploader: automatic
 
 Get it from the [releases page](https://github.com/Visner-org/wildstar-journey/releases): one zip each for Windows, Mac and
 Linux. Unpack it and double-click the program. It isn't signed, so Windows and Mac warn about an unknown maker; the
@@ -52,10 +69,10 @@ It asks for:
 
 ## Good to know
 
-- **The game saves notes only when you log out or type `/reloadui`.** Until then nothing new shows up. If the game crashes,
+- **The game saves notes only when you log out or type `/reloadui`.** Until then the uploader has nothing new to send
+  (`/fn copy` always has everything). If the game crashes,
   the notes since the last save are lost.
 - `/fn` in the chat shows how many notes there are. `/fn mark` adds a bookmark to your page.
-- `/fn copy` opens a window that copies your notes as text, for a page with a paste box. This project's own page doesn't have one yet.
 - The add-on doesn't write down other players' names.
 - Anyone who can open your page can read it, including when you played.
 - Fan servers don't always send every event, so some moments may be missing.

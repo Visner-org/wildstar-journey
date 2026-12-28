@@ -369,6 +369,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, b"OK")
         if refused(self.headers, cfg.hosts):
             return self.send(403, b"This page isn't open under this name. Its owner can add the name to the hosts setting.")
+        if url.path == "/add":
+            return self.send(200, page.add_page(cfg.players, cfg.keys).encode(), "text/html; charset=utf-8",
+                             [("Content-Security-Policy", page.ADD_CSP), ("Referrer-Policy", "no-referrer")])
         if url.path not in ("/", "/api/page"):
             return self.send(404, b"Not found")
         q = parse_qs(url.query)

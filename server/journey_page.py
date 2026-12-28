@@ -487,5 +487,81 @@ TOP = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="
 
 
 def full_page(html, version):
-    return (TOP + f'<main id="app" data-v="{version}">{html}</main><footer>A fan page for a WildStar character. All drawings are our own. WildStar belongs to NCSOFT.</footer></div>'
+    return (TOP + f'<main id="app" data-v="{version}">{html}</main><footer>A fan page for a WildStar character. All drawings are our own. WildStar belongs to NCSOFT. <a href="/add">Add notes</a></footer></div>'
             f"<script>{SCRIPT}</script></body></html>")
+
+
+# --- Adding notes by hand ---------------------------------------------------------------------
+
+# Takes the add-on's copied text ("FightNotes 1", then time;kind;text lines) or the game's saved file, wherever it was put.
+# Other players' names, which add-ons before 0.2.3 wrote down, don't leave the browser.
+ADD_SCRIPT = r"""
+const $ = id => document.getElementById(id), say = (t, bad) => { $('said').textContent = t; $('said').className = bad ? 'bad' : ''; };
+function read(text) {
+  let raw = text.split(/\r?\n/);
+  if (/^\s*(<\?xml|<)/.test(text)) {
+    const doc = new DOMParser().parseFromString(text, 'text/xml');
+    if (doc.querySelector('parsererror')) return [];
+    raw = [...doc.querySelectorAll('N')].map(n => n.getAttribute('V') || '');
+  }
+  const all = raw.map(l => /^\s*(\d{9,11});([\w-]+);(.*)$/.exec(l)).filter(Boolean).map(m => [Number(m[1]), m[2], m[3].trim()]);
+  const mine = new Set(), creatures = new Set(), player = t => t.includes(' type Player ');
+  for (const [, kind, t] of all) {
+    if (kind === 'who') mine.add(t.split(' |')[0]);
+    if (kind === 'foe' && !player(t)) creatures.add(t.replace(/ id \d+ .*$/, ''));
+  }
+  return all.filter(n => {
+    const [, kind, t] = n;
+    if (kind === 'shape' || kind === 'foe-end') return false;
+    if (kind === 'foe') return !player(t);
+    if (kind === 'death') return t.endsWith('(me)');
+    if (kind !== 'kill') return true;
+    const at = t.lastIndexOf(' by ');
+    if (at < 0 || !creatures.has(t.slice(0, at))) return false;
+    if (!mine.has(t.slice(at + 4))) n[2] = t.slice(0, at) + ' by ?';
+    return true;
+  });
+}
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (f) { $('notes').value = await f.text(); say('Read ' + f.name + '. Now press Add.'); }
+});
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const lines = read($('notes').value), headers = {'Content-Type': 'application/json'}, player = $('player').value;
+  if (!lines.length) return say("There are no notes in that. In the game, type /fn copy, press the button, and paste here.", true);
+  if ($('key') && $('key').value) headers['X-Journey-Key'] = $('key').value.trim();
+  $('go').disabled = true; say('Adding...');
+  try {
+    let added = 0;
+    for (let i = 0; i < lines.length; i += 2000) {
+      const r = await fetch('/api/notes', {method: 'POST', headers, body: JSON.stringify({player, lines: lines.slice(i, i + 2000)})});
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error);
+      added += d.added;
+    }
+    say(added ? `Done: ${added} new.` : 'Nothing new: the page has all of these already.');
+    $('notes').value = ''; $('file').value = '';
+  } catch (err) { say("That didn't work: " + err.message + '.', true); } finally { $('go').disabled = false; }
+});
+"""
+ADD_STYLE = """
+.add{max-width:720px;margin:0 auto}.add h1{font-size:clamp(34px,6vw,52px)}.add form{display:grid;gap:18px;margin-top:20px}
+.add label{display:grid;gap:7px;font-size:18px}.add textarea,.add input,.add select{width:100%;font:600 16px/1.4 inherit;color:#fff;background:#0a1c28;border:3px solid var(--aqua);border-radius:7px;padding:11px 12px}
+.add textarea{min-height:190px;resize:vertical}.add button{justify-self:start;font:600 20px/1 "Journey Text",sans-serif;padding:14px 26px;min-height:48px;color:var(--ink);background:var(--yellow);border:3px solid var(--ink);border-radius:7px;box-shadow:0 5px 0 var(--ink);cursor:pointer}
+.add button:disabled{opacity:.6}.add :focus-visible{outline:3px solid #fff;outline-offset:3px}#said{min-height:1.5em;font-size:18px;color:var(--mint)}#said.bad{color:#ffb3cf}
+"""
+ADD_CSP = CSP.split("script-src")[0] + f"script-src 'sha256-{base64.b64encode(hashlib.sha256(ADD_SCRIPT.encode()).digest()).decode()}'"
+
+
+def add_page(players, key):
+    options = "".join(f"<option>{escape(p)}</option>" for p in players)
+    who = f'<label>Player<select id="player">{options}</select></label>' if len(players) > 1 else f'<input type="hidden" id="player" value="{escape(players[0])}">'
+    key = '<label>Your key<input id="key" type="password" autocomplete="current-password"></label>' if key else ""
+    return (TOP.replace("</style>", ADD_STYLE + "</style>", 1).replace("<title>Journey", "<title>Add notes - Journey")
+            + f'<main class="add"><h1>Add your notes</h1><p>In the game, type <b>/fn copy</b>, press <b>Copy my notes</b>, and paste them here. '
+              f'Sending the same notes again is fine: only new ones are added.</p><form id="form">{who}'
+              f'<label>Paste here<textarea id="notes" spellcheck="false" autocomplete="off"></textarea></label>'
+              f'<label>Or pick the game\'s saved file, FightNotes_0_Acct.xml<input id="file" type="file" accept=".xml,.txt"></label>{key}'
+              f'<button id="go">Add</button><p id="said" role="status"></p></form><p><a href="/">Back to the page</a></p></main></div>'
+              f"<script>{ADD_SCRIPT}</script></body></html>")

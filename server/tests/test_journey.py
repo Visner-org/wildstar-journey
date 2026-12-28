@@ -237,6 +237,13 @@ class Program(unittest.TestCase):
         key = p.communicate(timeout=30)[0].strip()
         Settings(["ada"], {"ada": key}, listen="0.0.0.0")
 
+    def test_add_page(self):
+        html = journey.page.add_page(["ada", "bob"], True)
+        self.assertIn("<option>bob</option>", html)
+        self.assertIn('id="key"', html)
+        self.assertNotIn('id="key"', journey.page.add_page(["ada"], {}))
+        self.assertNotIn("<b>x", journey.page.add_page(["<b>x"], {}))
+
     def test_wont_open_up_without_a_key(self):
         p = self.start(JOURNEY_LISTEN="0.0.0.0", JOURNEY_PORT="0", JOURNEY_PLAYERS="ada")
         out = p.communicate(timeout=30)[0]
