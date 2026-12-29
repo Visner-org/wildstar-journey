@@ -12,7 +12,7 @@ ApolloTimer = { Create = function() return { Stop = function() stopped = true en
 GameLib = { CodeEnumAddonSaveLevel = { Account = 1, Character = 3 },
 	CodeEnumRace = { Human = 1, Aurin = 4 }, CodeEnumClass = { Warrior = 1, Stalker = 5 },
 	GetPlayerUnit = function() return player end, GetRealmName = function() return "Realm" end }
-ChatSystemLib = { ChatChannel_System = 1, PostOnChannel = function(_, t) chat[#chat + 1] = t end }
+ChatSystemLib = { ChatChannel_Command = 1, PostOnChannel = function(kind, t) assert(kind == 1, "wrong chat type") chat[#chat + 1] = t end }
 local function unit(name, id, me, dead) return {
 	GetName = function() return name end, GetId = function() return id end,
 	IsThePlayer = function() return me end, IsDead = function() return dead end,

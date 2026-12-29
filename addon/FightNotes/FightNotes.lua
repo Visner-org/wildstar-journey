@@ -103,7 +103,7 @@ end
 local function say(text)
 	text = "Fight Notes: " .. text
 	local ok = pcall(function()
-		ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_System, text, "")
+		ChatSystemLib.PostOnChannel(ChatSystemLib.ChatChannel_Command, text, "")
 	end)
 	if not ok then pcall(Print, text) end
 end
