@@ -3,7 +3,7 @@
 
 Everything is in a temp folder: HOME, the game's folder, and for wine a fresh prefix. On Linux a
 pretend systemctl is used, so the real one never hears of it. Needs ./build.sh first."""
-import http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, time, zipfile
+import http.server, json, os, re, shutil, subprocess, sys, tarfile, tempfile, threading, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -82,7 +82,12 @@ with tempfile.TemporaryDirectory(prefix="journey-e2e-") as tmp:
     home = tmp / "home dir"
     home.mkdir()
     name = "windows" if WINE else "linux"
-    zipfile.ZipFile(HERE.parent / f"dist/journey-uploader-{name}.zip").extractall(tmp / "download")
+    (tmp / "download").mkdir()
+    if WINE:
+        shutil.copy(HERE.parent / "dist/journey-uploader-windows.exe", tmp / "download/journey-uploader.exe")
+    else:
+        with tarfile.open(HERE.parent / "dist/journey-uploader-linux.tar.gz") as t:
+            t.extractall(tmp / "download", filter="data")
     exe = tmp / "download" / ("journey-uploader.exe" if WINE else "journey-uploader")
     exe.chmod(0o755)
     keep = {k: os.environ[k] for k in ("PATH", "LANG", "TMPDIR") if k in os.environ}

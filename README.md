@@ -62,9 +62,10 @@ The add-on was called Fight Notes before 0.4.0. If you put it in by hand: copy y
 
 ### Add-on + uploader: automatic
 
-Get it from the [releases page](https://github.com/Visner-org/wildstar-journey/releases): one zip each for Windows, Mac and
-Linux. Unpack it and double-click the program. It isn't signed, so Windows and Mac warn about an unknown maker; the
-README in the zip says what to do about that. The Mac one hasn't been tried on a real Mac yet: please say if it works.
+Get it from the [releases page](https://github.com/Visner-org/wildstar-journey/releases): one download each for Windows, Mac and
+Linux. Double-click the program (Mac and Linux: unpack it first). It isn't signed, so Windows and Mac warn about an
+unknown maker: on Windows click **More info**, then **Run anyway**; on a Mac, allow it under System Settings,
+Privacy & Security. The Mac one hasn't been tried on a real Mac yet: please say if it works.
 
 It asks where your page is:
 

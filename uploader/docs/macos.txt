@@ -2,7 +2,7 @@
 FIRST STEPS
 WildStar has no Mac version, so this is for people who play it through
 CrossOver, Whisky or Wine.
-1. Double-click the zip, then double-click journey-uploader. The first time,
+1. Double-click the download to unpack it, then double-click journey-uploader. The first time,
    macOS stops it: see below.
 2. A Terminal window with text opens. That's the program. Type your answer to
    each question and press Return. To paste your password, press Command+V.
@@ -14,7 +14,7 @@ going.
 
 "APPLE COULD NOT VERIFY..." OR "NOT OPENED"
 macOS says this about every program that isn't signed with a paid Apple account,
-like this one. It means "unknown", not "bad". If you got the zip from the
+like this one. It means "unknown", not "bad". If you got it from the
 project's own page (github.com/Visner-org/wildstar-journey) or someone you
 trust:
 1. Click "Done" (not "Move to Trash").
@@ -24,7 +24,7 @@ trust:
 4. If the program didn't open by itself, double-click it again.
 On older versions: right-click the file, choose "Open", then "Open".
 You can check the zip against SHA256SUMS first, in Terminal:
-  shasum -a 256 journey-uploader-macos.zip
+  shasum -a 256 journey-uploader-macos.tar.gz
 macOS may ask if Terminal or journey-uploader may see another app's data: that's
 the bottle the game is in, so allow it. It also tells you that something was
 added to your login items: that's this program.

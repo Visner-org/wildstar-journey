@@ -1,6 +1,6 @@
 
 FIRST STEPS
-1. Unpack the zip and open a terminal in that folder.
+1. Unpack the download and open a terminal in that folder.
 2. Run ./journey-uploader and answer the questions. To paste your password,
    press Ctrl+Shift+V. It finds the usual Wine, Lutris, Bottles and Steam
    folders, or asks.
@@ -9,7 +9,7 @@ FIRST STEPS
 Run it again any time to send now, change something or see how it's going.
 Starting with the computer uses a systemd user service (journey-uploader).
 Already sending with the older script and timer? Turn that off first.
-Check the zip: sha256sum -c SHA256SUMS --ignore-missing
+Check the download: sha256sum -c SHA256SUMS --ignore-missing
 
 NEWER VERSION
 Run it, choose "Change the settings" and press Enter at every question.
