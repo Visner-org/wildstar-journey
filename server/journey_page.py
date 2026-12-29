@@ -531,7 +531,7 @@ $('file').addEventListener('change', async e => {
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
   const lines = read($('notes').value), headers = {'Content-Type': 'application/json'}, player = $('player').value;
-  if (!lines.length) return say("There are no notes in that. In the game, type /fn copy, press the button, and paste here.", true);
+  if (!lines.length) return say("There are no notes in that. In the game, type /journey copy, press the button, and paste here.", true);
   if ($('key') && $('key').value) headers['X-Journey-Key'] = $('key').value.trim();
   $('go').disabled = true; say('Adding...');
   try {
@@ -561,7 +561,7 @@ def add_page(players, key):
     who = f'<label>Player<select id="player">{options}</select></label>' if len(players) > 1 else f'<input type="hidden" id="player" value="{escape(players[0])}">'
     key = '<label>Your password<input id="key" type="password" autocomplete="current-password"></label>' if key else ""
     return (TOP.replace("</style>", ADD_STYLE + "</style>", 1).replace("<title>Journey", "<title>Add notes - Journey")
-            + f'<main class="add"><h1>Add your notes</h1><p>In the game, type <b>/fn copy</b>, press <b>Copy my notes</b>, and paste them here. '
+            + f'<main class="add"><h1>Add your notes</h1><p>In the game, type <b>/journey copy</b>, press <b>Copy my notes</b>, and paste them here. '
               f'Sending the same notes again is fine: only new ones are added.</p><form id="form">{who}'
               f'<label>Paste here<textarea id="notes" spellcheck="false" autocomplete="off"></textarea></label>'
               f'<label>Or pick the game\'s saved file, FightNotes_0_Acct.xml<input id="file" type="file" accept=".xml,.txt"></label>{key}'

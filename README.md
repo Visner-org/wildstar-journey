@@ -11,7 +11,7 @@ See real ones with **Random journey** at <https://journeys.visner.org>.
 
 | | Only the add-on | Add-on + uploader |
 |---|---|---|
-| How notes get to your page | You copy and paste them: `/fn copy` in the game, then **Add notes** on the page | By themselves, a few minutes after you log out or type `/reloadui` |
+| How notes get to your page | You copy and paste them: `/journey copy` in the game, then **Add notes** on the page | By themselves, a few minutes after you log out or type `/reloadui` |
 | Extra program | None | A small one that runs in the background |
 | Good for | Trying it out, a Mac, or if you'd rather not run a program | Not having to think about it |
 
@@ -53,7 +53,7 @@ for the folder. To update the add-on later, open the newest uploader and choose 
 
 ### Only the add-on: copy and paste
 
-1. In the game, type `/fn copy` and press **Copy my notes**. No `/reloadui` needed: it has everything up to that second.
+1. In the game, type `/journey copy` and press **Copy my notes**. No `/reloadui` needed: it has everything up to that second.
 2. Paste it on your page: at [journeys.visner.org/manage](https://journeys.visner.org/manage) if it's hosted for you, or with
    **Add notes** at the bottom of a page you run yourself.
 
@@ -74,9 +74,9 @@ It checks them right away, puts the add-on in the game, and says what to do next
 ## Good to know
 
 - **The game saves notes only when you log out or type `/reloadui`.** Until then the uploader has nothing new to send
-  (`/fn copy` always has everything). If the game crashes,
+  (`/journey copy` always has everything). If the game crashes,
   the notes since the last save are lost.
-- `/fn` in the chat shows how many notes there are. `/fn mark` adds a bookmark to your page.
+- `/journey` in the chat shows how many notes there are. `/journey mark` adds a bookmark to your page.
 - The add-on doesn't write down other players' names.
 - Anyone who can open your page can read it, including when you played.
 - Fan servers don't always send every event, so some moments may be missing.

@@ -23,7 +23,7 @@ You can check the zip first: in PowerShell, compare this with SHA256SUMS:
   Get-FileHash journey-uploader-windows.zip
 If your PC has Smart App Control on, it may block the program with no way past
 it. Don't turn it off just for this: it can be hard to turn on again. Use the
-add-on alone instead: type /fn copy in the game and paste on your page.
+add-on alone instead: type /journey copy in the game and paste on your page.
 A virus scanner may also warn about a small unknown program that starts with
 Windows. Don't switch the scanner off.
 

@@ -394,7 +394,7 @@ func next(u *ui, c config, addonReady, byItself bool) {
 		u.say("     put the add-on in. Press Enter at every question to keep your answers.")
 		return
 	}
-	u.say("  1  Play WildStar. Type /fn in the game's chat to see that the add-on is on.")
+	u.say("  1  Play WildStar. Type /journey in the game's chat to see that the add-on is on.")
 	u.say("  2  Log out when you're done: that's when the game saves your notes.")
 	if byItself {
 		u.say("  3  Your page updates by itself a few minutes later.")

@@ -3,7 +3,7 @@
 -- Lines are "time;kind;text", and other programs read them: keep that the same.
 -- Copyright (C) 2026 Visner-org. GPL-3.0-or-later, see LICENSE.
 --
--- /fn shows the counts, /fn copy opens a window that copies the notes, /fn mark adds a note by hand.
+-- /journey shows the counts, /journey copy opens a window that copies the notes, /journey mark adds a note by hand.
 
 require "Apollo"
 require "GameLib"
@@ -13,7 +13,7 @@ pcall(require, "ApolloTimer")
 local FightNotes = {}
 FightNotes.__index = FightNotes
 
-local VERSION = "0.3.1"   -- toc.xml's
+local VERSION = "0.3.2"   -- toc.xml's
 local MAX_LINES = 6000
 
 local function call(obj, method)
@@ -164,7 +164,8 @@ function FightNotes:OnLoad()
 	}) do
 		Apollo.RegisterEventHandler(event, handler, self)
 	end
-	Apollo.RegisterSlashCommand("fn", "OnSlash", self)
+	Apollo.RegisterSlashCommand("journey", "OnSlash", self)
+	Apollo.RegisterSlashCommand("fn", "OnSlash", self)   -- the old name
 	self:Note("load", VERSION)
 	-- After /reloadui the character is there already, or a moment later.
 	pcall(function() self.timer = ApolloTimer.Create(1, true, "OnCharacter", self) end)
@@ -174,7 +175,7 @@ function FightNotes:OnLoad()
 end
 
 function FightNotes:OnHello()
-	say("on. Type /fn to check it.")
+	say("on. Type /journey to check it.")
 end
 
 -- Whose notes these are: the lines after it, up to the next one, are this character's.
@@ -334,7 +335,7 @@ function FightNotes:OnSlash(_, args)
 	elseif (args or ""):lower():match("^%s*copy") then
 		self:OpenCopy()
 	else
-		say(string.format("%d fights this session, %d notes. They save at logout or /reloadui. /fn copy copies them.",
+		say(string.format("%d fights this session, %d notes. They save at logout or /reloadui. /journey copy copies them.",
 			self.fights, #self.lines))
 	end
 end
