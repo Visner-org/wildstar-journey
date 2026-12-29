@@ -3,22 +3,27 @@
 -- Lines are "time;kind;text", and other programs read them: keep that the same.
 -- Copyright (C) 2026 Visner-org. GPL-3.0-or-later, see LICENSE.
 --
--- /journey shows the counts, /journey copy opens a window that copies the notes, /journey mark adds a note by hand.
+-- /journey shows the counts, /journey copy opens a window that copies the notes, /journey mark adds a note by hand, /journey past reads
+-- what the game remembers from before.
 
 require "Apollo"
 require "GameLib"
 pcall(require, "Quest")
 pcall(require, "ApolloTimer")
+pcall(require, "QuestLib")
+pcall(require, "AchievementsLib")
+pcall(require, "CharacterTitle")
+pcall(require, "DatacubeLib")
 
 local Journey = {}
 Journey.__index = Journey
 
-local VERSION = "0.4.1"   -- toc.xml's
+local VERSION = "0.5.0"   -- toc.xml's
 local MAX_LINES = 6000
 
-local function call(obj, method)
+local function call(obj, method, arg)
 	if obj == nil then return nil end
-	local ok, value = pcall(function() return obj[method](obj) end)
+	local ok, value = pcall(function() return obj[method](obj, arg) end)
 	if ok then return value end
 	return nil
 end
@@ -109,7 +114,7 @@ local function say(text)
 end
 
 function Journey:new()
-	return setmetatable({ lines = {}, shapes = {}, foes = {}, done = {}, fights = 0, fight = nil }, self)
+	return setmetatable({ lines = {}, read = {}, shapes = {}, foes = {}, done = {}, fights = 0, fight = nil }, self)
 end
 
 function Journey:Init()
@@ -192,6 +197,116 @@ function Journey:OnCharacter()
 		clean(realmOk and realm or "?"))
 	self:Note("who", self.about .. clean(self.level))
 	if self.timer then pcall(function() self.timer:Stop() end) end
+	-- A moment later: quests and achievements arrive after the character.
+	pcall(function() self.later = ApolloTimer.Create(10, false, "OnPast", self) end)
+end
+
+-- What the game still remembers from before the add-on was there: read once for each character, and again with
+-- /journey past. One "past" note each: kind|date or story|name. The game keeps no old kills or knockouts.
+local PAST_MAX = 1000
+
+local function part(value) return (clean(value):gsub("|", " ")) end
+
+-- The game writes these times in UTC, in its own language: "12/28/2026 4:45:26 AM", "28.12.2026 16:45:26".
+-- Only the day is kept, as it was where the player is.
+local function days(dates)
+	local dayFirst = false
+	for _, date in ipairs(dates) do
+		if (tonumber(date:match("^(%d%d?)/")) or 0) > 12 then dayFirst = true end
+	end
+	return function(date)
+		local a, b, year, rest = date:match("^(%d%d?)/(%d%d?)/(%d%d%d%d)(.*)")
+		if a and dayFirst then a, b = b, a end
+		if not a then b, a, year, rest = date:match("^(%d%d?)%.(%d%d?)%.(%d%d%d%d)(.*)") end
+		if not a then return "" end
+		local plain = string.format("%04d-%02d-%02d", year, a, b)
+		local hour, minute = rest:match("(%d%d?):(%d%d)")
+		if not hour then return plain end
+		hour = tonumber(hour)
+		if rest:find("[AP]M") then hour = hour % 12 + (rest:find("PM") and 12 or 0) end
+		local ok, mine = pcall(function()
+			-- As if it were a time here, then moved by how far here is from UTC
+			local t = os.time({ year = tonumber(year), month = tonumber(a), day = tonumber(b), hour = hour, min = tonumber(minute) })
+			local utc = os.date("!*t", t)
+			utc.isdst = os.date("*t", t).isdst
+			return os.date("%Y-%m-%d", t + os.difftime(t, os.time(utc)))
+		end)
+		return ok and mine or plain
+	end
+end
+
+function Journey:PastAchievements(add)
+	local done, dates = {}, {}
+	for _, a in pairs(AchievementsLib.GetAchievements()) do
+		if call(a, "IsComplete") then
+			local date = tostring(call(a, "GetDateCompleted") or "")
+			done[#done + 1] = { name = call(a, "GetName"), date = date }
+			dates[#dates + 1] = date
+		end
+	end
+	local day = days(dates)
+	for _, a in ipairs(done) do add("achievement", day(a.date), a.name) end
+end
+
+function Journey:PastTitles(add)
+	for _, title in pairs(CharacterTitle.GetAvailableTitles()) do
+		add("title", "", call(title, "GetTitle") or call(title, "GetName"))
+	end
+end
+
+function Journey:PastLore(add)
+	local zones = {}
+	for _, fn in ipairs({ "GetZonesWithDatacubes", "GetZonesWithJournals", "GetZonesWithTales" }) do
+		for _, zone in pairs(DatacubeLib[fn]() or {}) do zones[zone.nZoneId] = true end
+	end
+	for id in pairs(zones) do
+		for _, fn in ipairs({ "GetDatacubesForZone", "GetJournalsForZone", "GetTalesForZone" }) do
+			for _, entry in pairs(DatacubeLib[fn](id) or {}) do
+				if entry.bIsComplete then add("lore", "", entry.strTitle) end
+			end
+		end
+	end
+end
+
+function Journey:PastQuests(add)
+	local categories = QuestLib.GetKnownCategories() or {}
+	for _, episode in pairs(QuestLib.GetAllEpisodes(true, true)) do
+		local lists = { call(episode, "GetAllQuests") }
+		for _, category in pairs(categories) do
+			lists[#lists + 1] = call(episode, "GetAllQuests", call(category, "GetId"))
+		end
+		for _, list in pairs(lists) do
+			for _, quest in pairs(list) do
+				if call(quest, "GetState") == Quest.QuestState_Completed then
+					add("quest", call(episode, "GetTitle"), call(quest, "GetTitle"))
+				end
+			end
+		end
+	end
+end
+
+-- Returns how many were noted, or nil if the game didn't answer.
+function Journey:Past()
+	local count, had = 0, {}
+	local function add(kind, extra, name)
+		if not name or name == "" or count >= PAST_MAX then return end
+		local text = kind .. "|" .. part(extra or "") .. "|" .. part(name)
+		if had[text] then return end
+		had[text] = true
+		count = count + 1
+		self:Note("past", text)
+	end
+	-- Each on its own: one the server doesn't have mustn't stop the rest. Quests last: they're the longest.
+	local answered = pcall(self.PastAchievements, self, add)
+	pcall(self.PastTitles, self, add)
+	pcall(self.PastLore, self, add)
+	pcall(self.PastQuests, self, add)
+	return (answered or count > 0) and count or nil
+end
+
+function Journey:OnPast()
+	if not self.who or self.read[self.who] then return end
+	if self:Past() then self.read[self.who] = true end
 end
 
 function Journey:Level(level)
@@ -332,10 +447,13 @@ function Journey:OnSlash(_, args)
 	if (args or ""):lower():match("^%s*mark") then
 		self:Note("mark", "by hand")
 		say("marked.")
+	elseif (args or ""):lower():match("^%s*past") then
+		local count = self:Past()
+		say(count and (count .. " things from before noted.") or "the game didn't say what came before.")
 	elseif (args or ""):lower():match("^%s*copy") then
 		self:OpenCopy()
 	else
-		say(string.format("%d fights this session, %d notes. They save at logout or /reloadui. /journey copy copies them.",
+		say(string.format("version " .. VERSION .. ". %d fights this session, %d notes. They save at logout or /reloadui. /journey copy copies them.",
 			self.fights, #self.lines))
 	end
 end
@@ -367,12 +485,13 @@ function Journey:OnSave(level)
 	-- Again at each save: the oldest lines go once there are MAX_LINES.
 	if self.about then self:Note("who", self.about .. clean(self.level)) end
 	self:Note("save", self.level or "?")   -- when this stretch of play ended
-	return { version = 1, saved = os.time(), lines = self.lines }
+	return { version = 1, saved = os.time(), lines = self.lines, read = self.read }
 end
 
 function Journey:OnRestore(level, data)
 	if level ~= GameLib.CodeEnumAddonSaveLevel.Account or type(data) ~= "table"
 		or type(data.lines) ~= "table" then return end
+	for name in pairs(type(data.read) == "table" and data.read or {}) do self.read[name] = true end
 	local all = {}
 	for _, line in ipairs(data.lines) do all[#all + 1] = line end
 	for _, line in ipairs(self.lines) do all[#all + 1] = line end

@@ -45,4 +45,7 @@ def notes(now):
             note("path-level", "2")
         note("level", str(level + 1))
         note("save", str(level + 1), 300)
+    for text in ("achievement|2024-03-02|Welcome to Nexus", "achievement|2024-02-27|First Steps", "quest|The Ark|Wake Up Call",
+                 "quest|The Ark|Mind the Gap", "quest||A Parcel for Pell", "title||Greenhorn", "lore||A Scorched Datacube"):
+        out.append((out[-1][0], "past", text))   # "Before Journey" at the bottom
     return out

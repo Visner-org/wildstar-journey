@@ -8,6 +8,7 @@ the page loads nothing from outside. Text from the game goes through escape() on
 import base64
 import hashlib
 import random
+import re
 from datetime import datetime
 from html import escape
 from urllib.parse import quote
@@ -261,6 +262,68 @@ def row_html(r, tz):
             f'<svg class="medal" aria-hidden="true"><use href="#m-{kind}"/></svg>{panel(body)}</li>')
 
 
+def past_day(text, tz, week=True):
+    try:
+        d = datetime.strptime(text, "%Y-%m-%d")
+    except ValueError:
+        return ""
+    return day(d.replace(hour=12, tzinfo=tz).timestamp(), tz, week)
+
+
+def many(n, word):
+    return f'{n:,} {word}{"s" * (n != 1)}'
+
+
+def story_key(name):
+    """"The Lives and Deaths of Moodies" the quest story is "Lives and Deaths of Moodies" the episode."""
+    return re.sub(r"^the ", "", name.strip().lower())
+
+
+def before_row(cls, medal, when, label, title, sub="", items=(), key=""):
+    words = f'<span class="label">{label}</span><strong>{escape(title)}</strong>' + (f'<span class="sub">{sub}</span>' if sub else "")
+    if items:
+        inside = "".join(f"<li><span>{escape(r['title'])}</span></li>" for r in items)
+        body = (f'<details data-k="past-{hash_of(key)}"><summary>{words}<span class="more"><i class="o">Show all</i><i class="c">Hide</i></span></summary>'
+                f'<ul>{inside}</ul></details>')
+        cls += " fold"
+    else:
+        body = f'<div class="words">{words}</div>'
+    return (f'<li class="row {cls}"><div class="when"><b>{when or "No date"}</b></div>'
+            f'<svg class="medal" aria-hidden="true"><use href="#m-{medal}"/></svg>{panel(body)}</li>')
+
+
+def before_html(b, tz):
+    """What the game remembered from before the add-on, as the oldest part of the timeline. An achievement has its
+    day. A finished story's quests go inside its "Episode Completion" one. The game gives no day for the rest."""
+    if not b:
+        return ""
+    stories = {}
+    for r in b.get("quest", []):
+        stories.setdefault(r["extra"] or "Other", []).append(r)
+    by_key = {story_key(k): k for k in stories}
+    rows = ""
+    for r in b.get("achievement", []):
+        done = r["title"].removeprefix("Episode Completion: ")
+        name = by_key.pop(story_key(done), None) if done != r["title"] else None
+        quests = stories.pop(name) if name else []
+        rows += before_row("achievement", "achievement", past_day(r["extra"], tz), "Achievement", r["title"],
+                           many(len(quests), "quest") if quests else "", quests, f'a {r["title"]}')
+    for name, quests in stories.items():
+        rows += before_row("quest", "quest", "", "Quests done", name, many(len(quests), "quest"), quests, f"q {name}")
+    for kind, medal, words in (("title", "title", "title"), ("lore", "zone", "lore find")):
+        if found := b.get(kind):
+            rows += before_row("title", medal, "", many(len(found), words), found[0]["title"],
+                               f"and {len(found) - 1} more" if len(found) > 1 else "", found if len(found) > 1 else (), kind)
+    dates = [r["extra"] for r in b.get("achievement", []) if past_day(r["extra"], tz)]
+    facts = []
+    if dates:
+        first, last = past_day(min(dates), tz, False), past_day(max(dates), tz, False)
+        facts.append(first if first == last else f"{first} – {last}")
+    facts += [many(len(b[k]), k) for k in ("achievement", "quest") if b.get(k)]
+    return (f'<section class="chapter"><header>{world(None)}<div><h2><span>Before Journey</span></h2><p>{" · ".join(facts)}</p></div></header>'
+            f'<ol>{rows}</ol></section>')
+
+
 def chapter_html(ch, tz, newest=False):
     quests = sum((len(r["rows"]) if r["of"] == "quest" else 0) if r["kind"] == "folded" else r["kind"] == "quest" for r in ch["rows"])
     facts = [span(ch["start"], ch["end"], tz), about(ch["played"])] + ([f'{quests} quest{"s" * (quests != 1)}'] if quests else [])
@@ -294,11 +357,16 @@ def story_html(s, player, others, tz):
     head = tabs + (f'<div class="frame"><i class="edge"></i><div class="top"><div class="portrait"><div class="hex">{explorer(str(f.get("race", "")).lower() == "aurin")}</div>{level}</div>'
                    f'<div class="id"><h1>{escape(name)}</h1><ul class="chips">{chips}</ul><dl>'
                    + "".join(f"<div><dt>{k}</dt><dd>{escape(v)}</dd></div>" for k, v in info) + f"</dl></div></div>{tiles}</div>")
+    before = before_html(s.get("before"), tz)
     if empty:
-        return head + panel(f'{rock("big")}<div><h2>The story starts soon</h2><p>Play a little. The first level, place or quest shows up here by itself.</p></div>', "empty")
+        return head + (f'<div class="line">{before}</div>' if before else "") + panel(f'{rock("big")}<div><h2>The story starts soon</h2><p>Play a little. The first level, place or quest shows up here by itself.</p></div>', "empty")
     first = s["chapters"][0]["start"]
+    began = moment(first, tz)
+    old = min((r["extra"] for r in (s.get("before") or {}).get("achievement", []) if past_day(r["extra"], tz)), default="")
+    if old and old < f"{datetime.fromtimestamp(first, tz):%Y-%m-%d}":   # the timeline now goes back further
+        began = past_day(old, tz)
     return (head + '<div class="line">' + "".join(chapter_html(c, tz, newest=c is s["chapters"][-1]) for c in reversed(s["chapters"]))
-            + f'</div><div class="start">{rock("big")}<p><b>The story starts here</b>{moment(first, tz)}</p></div>')
+            + before + f'</div><div class="start">{rock("big")}<p><b>The story starts here</b>{began}</p></div>')
 
 
 # --- The page ---------------------------------------------------------------------------------

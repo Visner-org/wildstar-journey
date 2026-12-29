@@ -80,6 +80,9 @@ It checks them right away, puts the add-on in the game, and says what to do next
 - **The game saves notes only when you log out or type `/reloadui`.** Until then the uploader has nothing new to send
   (`/journey copy` always has everything). If the game crashes,
   the notes since the last save are lost.
+- **Before Journey:** what your character did before the add-on (achievements with their day, quests, titles and lore)
+  is picked up once, by itself, and listed at the bottom of the page. Kills and knockouts only count from when the
+  add-on is installed. `/journey past` reads it again.
 - `/journey` in the chat shows how many notes there are. `/journey mark` adds a bookmark to your page.
 - The add-on doesn't write down other players' names.
 - Anyone who can open your page can read it, including when you played.

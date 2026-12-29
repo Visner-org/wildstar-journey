@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 if [ -d ../addon/Journey ]; then
   mkdir -p addon
   cp ../addon/Journey/Journey.lua ../addon/Journey/toc.xml addon/
+  cp ../LICENSE addon/LICENSE.txt   # DRED's add-on manager only takes over a folder that has every file of the release
 fi
 export CGO_ENABLED=0
 [ "${1:-}" = --no-tests ] || go test .

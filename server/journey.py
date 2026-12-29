@@ -56,7 +56,7 @@ RELOAD_GAP = 120           # a "load" this soon after the last note is a /reload
 FOLD = {"quest": 3, "creature": 3}   # this many close together become one row that opens
 FOLD_GAP = 3 * 3600        # "close together": no longer than this between two of them
 KINDS = {"who", "level", "path-level", "quest", "achievement", "challenge", "title", "save", "load", "zone", "world",
-         "start", "end", "foe", "kill", "death", "match", "event-start", "event-end", "mark"}
+         "start", "end", "foe", "kill", "death", "match", "event-start", "event-end", "mark", "past"}
 SOMEBODY = ("?", "a player")   # what the add-on writes for a name it doesn't know, or won't tell
 
 cfg = settings.Settings()     # main() puts the real ones here
@@ -174,6 +174,25 @@ def by_character(lines):
     return list(chars.items()), first
 
 
+PAST = ("achievement", "quest", "title", "lore")
+
+
+def before_journey(texts, noted):
+    """"past" notes ("kind|date or story|name") -> {kind: [{"title", "extra"}]}. What the story tells anyway is
+    left out."""
+    found = {}
+    for text in texts:
+        kind, _, rest = text.partition("|")
+        extra, sep, name = rest.partition("|")
+        kind, extra, name = kind.strip(), extra.strip(), name.strip()
+        if kind in PAST and sep and name and (kind, name) not in noted:
+            found[kind, name] = extra
+    out = {k: [{"title": n, "extra": e} for (kind, n), e in found.items() if kind == k] for k in PAST}
+    if out["achievement"]:
+        out["achievement"].sort(key=lambda a: a["extra"], reverse=True)   # newest first
+    return {k: v for k, v in out.items() if v}
+
+
 def story(lines, facts):
     """One character's lines -> {"facts", "played", "totals", "chapters" (oldest first)}. A line that doesn't
     fit its kind is left out."""
@@ -189,6 +208,8 @@ def story(lines, facts):
     totals = dict.fromkeys(("quests", "foes", "tough", "creatures", "places", "deaths"), 0)
     zones, beaten, foes, zone, played, before, saved = set(), set(), {}, "", 0, None, False
 
+    past, noted = [], set()   # "past" notes aren't play: no time, no chapter
+
     def chapter(n, t):
         chapters.append({"level": n, "start": t, "end": t, "played": 0, "rows": []})
 
@@ -196,6 +217,9 @@ def story(lines, facts):
         chapters[-1]["rows"].append({"t": t, "kind": kind, "title": title, "sub": sub})
 
     for t, kind, text in lines:
+        if kind == "past":
+            past.append(text)
+            continue
         if not chapters:
             chapter(level, t)
         if before is not None and t - before <= (RELOAD_GAP if kind == "load" or saved else LONG_GAP):
@@ -224,6 +248,7 @@ def story(lines, facts):
             row("path", f"Path level {n}" if n else text)
         elif kind in ("quest", "achievement", "challenge", "title", "mark"):
             totals["quests"] += kind == "quest"
+            noted.add((kind, text))
             row(kind, "A challenge" if (kind, text) == ("challenge", "completed") else text)   # the add-on got no name
         elif kind == "zone":
             name = re.sub(r"^\d+\s*", "", text)
@@ -263,8 +288,11 @@ def story(lines, facts):
     # No empty first chapter when the first note is already a higher level
     chapters = [c for c in chapters if c["rows"] or c["played"] >= 60 or c is chapters[-1]]
     facts["level"], facts["zone"] = level, zone or facts.get("zone", "")
-    return {"facts": facts, "played": played, "totals": totals, "chapters": chapters,
+    out = {"facts": facts, "played": played, "totals": totals, "chapters": chapters,
             "last": lines[-1][0] if lines else None}
+    if before := before_journey(past, noted):
+        out["before"] = before
+    return out
 
 
 def fold(rows):

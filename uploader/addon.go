@@ -12,10 +12,10 @@ import (
 
 // The add-on. build.sh copies it here from ../addon/Journey.
 //
-//go:embed addon/Journey.lua addon/toc.xml
+//go:embed addon/Journey.lua addon/LICENSE.txt addon/toc.xml
 var addonFiles embed.FS
 
-var addonNames = []string{"Journey.lua", "toc.xml"} // toc.xml last: with it the add-on counts as there
+var addonNames = []string{"Journey.lua", "LICENSE.txt", "toc.xml"} // toc.xml last: with it the add-on counts as there
 
 func addonFolder(folder string) string { return filepath.Join(folder, "Addons", "Journey") }
 
