@@ -1,6 +1,6 @@
 """Journey: the story of a WildStar character as a web page.
 
-The Fight Notes add-on writes down what happens in the game, and the uploader sends those notes here:
+The Journey add-on writes down what happens in the game, and the uploader sends those notes here:
 POST /api/notes {"player": "ada", "lines": [[unixtime, "kind", "text"], ...]}, with the player's key in the
 X-Journey-Key header. The same lines may come again: only new ones are kept (time + kind + text). The add-on
 trims its own file, so this is the long-term copy: a line missing from a new post is never removed.

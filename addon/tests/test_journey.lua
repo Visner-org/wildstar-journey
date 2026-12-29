@@ -1,4 +1,4 @@
--- Runs the add-on against a pretend WildStar: luajit addon/tests/test_fight_notes.lua
+-- Runs the add-on against a pretend WildStar: luajit addon/tests/test_journey.lua
 -- (from the project's main folder; Lua 5.1 works too)
 package.preload.Apollo = function() return true end
 package.preload.GameLib = package.preload.Apollo
@@ -18,7 +18,7 @@ local function unit(name, id, me, dead) return {
 	IsThePlayer = function() return me end, IsDead = function() return dead end,
 	GetType = function() return me and "Player" or "NonPlayer" end,
 	GetRank = function() return 5 end, GetMaxHealth = function() return 900 end } end
-dofile("addon/FightNotes/FightNotes.lua")
+dofile("addon/Journey/Journey.lua")
 local function fire(e, ...) addon[handlers[e]](addon, ...) end
 addon:OnLoad()
 local me, boss = unit("Me", 1, true), unit("Big; Boss", 2, false, true)
@@ -85,7 +85,7 @@ old.lines = { "1700000000;load;0.2.2", "1700000001;who;Me | Aurin | Stalker | Re
 	"1700000005;foe;Bug id 8 rank 1 type NonPlayer level 3 health 9", "1700000006;kill;Bug by Me", "1700000007;kill;Bug by Rival",
 	"1700000008;death;Rival", "1700000009;death;Me (me)" }
 old:OnSlash(nil, "copy")
-assert(shown and copied == "FightNotes 1\n1700000000;load;0.2.2\n1700000001;who;Me | Aurin | Stalker | Realm | level 3\n"
+assert(shown and copied == "Journey 1\n1700000000;load;0.2.2\n1700000001;who;Me | Aurin | Stalker | Realm | level 3\n"
 	.. "1700000005;foe;Bug id 8 rank 1 type NonPlayer level 3 health 9\n1700000006;kill;Bug by Me\n1700000007;kill;Bug by ?\n1700000009;death;Me (me)\n", copied)
 old:OnCloseCopy() assert(gone and old.copyWindow == nil)
 Apollo.LoadForm = function() error("no") end old:OnSlash(nil, "copy") assert(chat[#chat]:find("couldn't open"))

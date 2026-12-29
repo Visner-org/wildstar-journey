@@ -2,9 +2,9 @@
 # Builds dist/: one zip per system, the source, and SHA256SUMS. ./build.sh [--no-tests]
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ -d ../addon/FightNotes ]; then
+if [ -d ../addon/Journey ]; then
   mkdir -p addon
-  cp ../addon/FightNotes/FightNotes.lua ../addon/FightNotes/toc.xml addon/
+  cp ../addon/Journey/Journey.lua ../addon/Journey/toc.xml addon/
 fi
 export CGO_ENABLED=0
 [ "${1:-}" = --no-tests ] || go test .
@@ -31,8 +31,8 @@ for system in windows macos linux; do
   (cd "$work/$system" && zip -qX "$OLDPWD/dist/journey-uploader-$system.zip" -- *)
 done
 zip -qrX dist/journey-uploader-source.zip . -x 'dist/*' 'testing/__pycache__/*' '.git/*'
-cp -r ../addon/FightNotes "$work/FightNotes"
-cp LICENSE "$work/FightNotes/LICENSE.txt"
-(cd "$work" && zip -qrX "$OLDPWD/dist/FightNotes-addon.zip" FightNotes)
+cp -r ../addon/Journey "$work/Journey"
+cp LICENSE "$work/Journey/LICENSE.txt"
+(cd "$work" && zip -qrX "$OLDPWD/dist/Journey-addon.zip" Journey)
 (cd dist && sha256sum -- *.zip > SHA256SUMS)
 ls -l dist

@@ -1,5 +1,5 @@
-// Journey uploader: sends what the Fight Notes add-on wrote down to a Journey page.
-// Copyright (C) 2026 the Fight Notes authors. License: GPL-3.0, see LICENSE.
+// Journey uploader: sends what the Journey add-on wrote down to a Journey page.
+// Copyright (C) 2026 the Journey authors. License: GPL-3.0, see LICENSE.
 package main
 
 import (

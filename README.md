@@ -19,7 +19,7 @@ You can switch at any time, or use both: notes that are there already aren't add
 
 The parts:
 
-- **Fight Notes**, an add-on that writes down what happens in the game.
+- **Journey**, an add-on that writes down what happens in the game.
 - **The uploader** (optional), a small program that sends those notes to your page.
 - **The page**, hosted for you at [journeys.visner.org](https://journeys.visner.org) or run by yourself.
 
@@ -43,11 +43,14 @@ The parts:
 If you'll use the uploader, skip this: its setup installs the add-on for you. If it can't find WildStar, it asks you
 for the folder. To update the add-on later, open the newest uploader and choose **Change the settings**. By hand:
 
-1. Download `FightNotes-addon.zip` from the [releases page](https://github.com/Visner-org/wildstar-journey/releases), and unpack its `FightNotes` folder into the game's `Addons` folder, so you get `Addons\FightNotes\toc.xml`.
+1. Download `Journey-addon.zip` from the [releases page](https://github.com/Visner-org/wildstar-journey/releases), and unpack its `Journey` folder into the game's `Addons` folder, so you get `Addons\Journey\toc.xml`.
    - Windows: `%APPDATA%\NCSOFT\WildStar\Addons` (paste that in Explorer's address bar; make the folder if it isn't there).
    - Mac and Linux: the same folder inside the Wine prefix or bottle the game runs in, under
      `drive_c/users/<name>/AppData/Roaming/NCSOFT/WildStar/Addons`.
-2. If the game is open, type `/reloadui`. Otherwise, start it. A few seconds later, the chat says "Fight Notes: on".
+2. If the game is open, type `/reloadui`. Otherwise, start it. A few seconds later, the chat says "Journey: on".
+
+The add-on was called Fight Notes before 0.4.0. If you put it in by hand: copy your notes first, then delete the
+`FightNotes` folder. The uploader does this for you.
 
 ## 3. Get your notes onto the page
 

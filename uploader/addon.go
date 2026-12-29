@@ -10,14 +10,32 @@ import (
 	"strings"
 )
 
-// The add-on. build.sh copies it here from ../addon/FightNotes.
+// The add-on. build.sh copies it here from ../addon/Journey.
 //
-//go:embed addon/FightNotes.lua addon/toc.xml
+//go:embed addon/Journey.lua addon/toc.xml
 var addonFiles embed.FS
 
-var addonNames = []string{"FightNotes.lua", "toc.xml"} // toc.xml last: with it the add-on counts as there
+var addonNames = []string{"Journey.lua", "toc.xml"} // toc.xml last: with it the add-on counts as there
 
-func addonFolder(folder string) string { return filepath.Join(folder, "Addons", "FightNotes") }
+func addonFolder(folder string) string { return filepath.Join(folder, "Addons", "Journey") }
+
+// oldName is what the add-on was called before 0.4.0. Its saved notes are still read.
+const oldName = "FightNotes"
+
+// removeOld takes the add-on under its old name away, or both would note the same things.
+func removeOld(folder string) error {
+	return removeFiles(filepath.Join(folder, "Addons", oldName), oldName)
+}
+
+func removeFiles(dir, name string) error {
+	for _, f := range []string{"toc.xml", name + ".lua", "LICENSE.txt"} {
+		if err := os.Remove(filepath.Join(dir, f)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	os.Remove(dir) // only if nothing else is in it
+	return nil
+}
 
 func tocVersion(b []byte) string {
 	var toc struct {
@@ -62,13 +80,18 @@ func newer(a, b string) bool {
 
 // installAddon returns the version that was there before, and whether ours was put in.
 func installAddon(folder string) (before string, wrote bool, err error) {
+	defer func() {
+		if err == nil {
+			err = removeOld(folder)
+		}
+	}()
 	to := addonFolder(folder)
 	_, tocErr := os.Stat(filepath.Join(to, "toc.xml"))
 	before = installedAddon(folder)
 	if tocErr == nil && before == "" {
-		return "", false, errors.New("there's a FightNotes add-on there already that this program doesn't understand, so it was left alone")
+		return "", false, errors.New("there's a Journey add-on there already that this program doesn't understand, so it was left alone")
 	}
-	_, luaErr := os.Stat(filepath.Join(to, "FightNotes.lua"))
+	_, luaErr := os.Stat(filepath.Join(to, "Journey.lua"))
 	if before != "" && luaErr == nil && !newer(ourAddon(), before) {
 		return before, false, nil
 	}
@@ -92,12 +115,8 @@ func installAddon(folder string) (before string, wrote bool, err error) {
 
 // removeAddon takes away only the add-on's own files, and its folder if nothing else is in it.
 func removeAddon(folder string) error {
-	to := addonFolder(folder)
-	for _, name := range []string{"toc.xml", "FightNotes.lua"} {
-		if err := os.Remove(filepath.Join(to, name)); err != nil && !os.IsNotExist(err) {
-			return err
-		}
+	if err := removeOld(folder); err != nil {
+		return err
 	}
-	os.Remove(to)
-	return nil
+	return removeFiles(addonFolder(folder), "Journey")
 }

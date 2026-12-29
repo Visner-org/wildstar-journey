@@ -1,9 +1,9 @@
 # Journey uploader
 
-One small Go program (standard library only) for Windows, macOS and Linux. It installs the Fight Notes
+One small Go program (standard library only) for Windows, macOS and Linux. It installs the Journey
 add-on, and sends the notes the game saved to a Journey page. What users read is in `docs/`.
 
-- Build everything: `./build.sh` (needs Go, zip). Copies `../addon/FightNotes` to `addon/`, runs the tests, fills `dist/`.
+- Build everything: `./build.sh` (needs Go, zip). Copies `../addon/Journey` to `addon/`, runs the tests, fills `dist/`.
 - Tests: `go test .`, then `testing/e2e.py linux` and `testing/e2e.py wine` on what's in `dist/`. They use temp
   folders, a fresh Wine prefix and a pretend page on this computer.
 - Other players stay out: their `foe` and `death` lines aren't sent; in a `kill` line, a killer who isn't

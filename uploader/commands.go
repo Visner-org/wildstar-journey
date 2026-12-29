@@ -332,11 +332,11 @@ func setup(u *ui, d dir) int {
 		case err != nil:
 			u.say("The add-on couldn't be put in: %v.", err)
 		case wrote && before != "":
-			u.say("Updated the Fight Notes add-on from %s to %s.", before, ourAddon())
+			u.say("Updated the Journey add-on from %s to %s.", before, ourAddon())
 		case wrote:
-			u.say("Installed the Fight Notes add-on %s.", ourAddon())
+			u.say("Installed the Journey add-on %s.", ourAddon())
 		default:
-			u.say("The Fight Notes add-on is there already (%s).", before)
+			u.say("The Journey add-on is there already (%s).", before)
 		}
 		if wrote {
 			u.say("If the game is open, type /reloadui in it.")
@@ -537,7 +537,7 @@ func uninstall(u *ui, d dir) int {
 		u.say("The copy that's running doesn't stop; it ends by itself soon.")
 	}
 	if c.Folder != "" && installedAddon(c.Folder) != "" {
-		if u.yes("Remove the Fight Notes add-on from the game too?", false) {
+		if u.yes("Remove the Journey add-on from the game too?", false) {
 			if err := removeAddon(c.Folder); err != nil {
 				u.say("Couldn't remove the add-on: %v", err)
 				code = 1

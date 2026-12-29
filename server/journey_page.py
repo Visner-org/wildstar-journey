@@ -495,7 +495,7 @@ def full_page(html, version):
 
 # --- Adding notes by hand ---------------------------------------------------------------------
 
-# Takes the add-on's copied text ("FightNotes 1", then time;kind;text lines) or the game's saved file, wherever it was put.
+# Takes the add-on's copied text ("Journey 1", then time;kind;text lines) or the game's saved file, wherever it was put.
 # Other players' names, which add-ons before 0.2.3 wrote down, don't leave the browser.
 ADD_SCRIPT = r"""
 const $ = id => document.getElementById(id), say = (t, bad) => { $('said').textContent = t; $('said').className = bad ? 'bad' : ''; };
@@ -564,6 +564,6 @@ def add_page(players, key):
             + f'<main class="add"><h1>Add your notes</h1><p>In the game, type <b>/journey copy</b>, press <b>Copy my notes</b>, and paste them here. '
               f'Sending the same notes again is fine: only new ones are added.</p><form id="form">{who}'
               f'<label>Paste here<textarea id="notes" spellcheck="false" autocomplete="off"></textarea></label>'
-              f'<label>Or pick the game\'s saved file, FightNotes_0_Acct.xml<input id="file" type="file" accept=".xml,.txt"></label>{key}'
+              f'<label>Or pick the game\'s saved file, Journey_0_Acct.xml<input id="file" type="file" accept=".xml,.txt"></label>{key}'
               f'<button id="go">Add</button><p id="said" role="status"></p></form><p><a href="/">Back to the page</a></p></main></div>'
               f"<script>{ADD_SCRIPT}</script></body></html>")

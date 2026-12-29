@@ -163,9 +163,11 @@ func noteFiles(folder string) []string {
 	accounts, _ := os.ReadDir(base)
 	var out []string
 	for _, a := range accounts {
-		f := filepath.Join(base, a.Name(), "FightNotes_0_Acct.xml")
-		if i, err := os.Stat(f); err == nil && i.Mode().IsRegular() {
-			out = append(out, f)
+		for _, name := range []string{"Journey", oldName} {
+			f := filepath.Join(base, a.Name(), name+"_0_Acct.xml")
+			if i, err := os.Stat(f); err == nil && i.Mode().IsRegular() {
+				out = append(out, f)
+			}
 		}
 	}
 	return out

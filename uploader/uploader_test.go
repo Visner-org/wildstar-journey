@@ -90,8 +90,8 @@ func TestOnce(t *testing.T) {
 	eq(t, look(false), nil)
 	eq(t, p.count(), 0) // no notes: nothing sent
 
-	a := filepath.Join(game, "AddonSaveData", "one", "FightNotes_0_Acct.xml")
-	b := filepath.Join(game, "AddonSaveData", "two", "FightNotes_0_Acct.xml")
+	a := filepath.Join(game, "AddonSaveData", "one", "Journey_0_Acct.xml")
+	b := filepath.Join(game, "AddonSaveData", "two", "Journey_0_Acct.xml")
 	write(t, a, xmlOf("1798422858;zone;5998 Arkship; Bay & Co", "1798422810;shape;x", "1798422800;level;3",
 		"1798422800;level;3", "junk"))
 	write(t, b, xmlOf("1798422850;level;9"))
@@ -331,7 +331,7 @@ func TestFolders(t *testing.T) {
 func TestAddon(t *testing.T) {
 	for _, name := range addonNames { // the copy inside is the real one
 		a, _ := addonFiles.ReadFile("addon/" + name)
-		if b, err := os.ReadFile("../addon/FightNotes/" + name); err == nil && !bytes.Equal(a, b) {
+		if b, err := os.ReadFile("../addon/Journey/" + name); err == nil && !bytes.Equal(a, b) {
 			t.Fatal("addon/ is old: run build.sh")
 		}
 	}
@@ -341,8 +341,8 @@ func TestAddon(t *testing.T) {
 	game := t.TempDir()
 	toc := filepath.Join(addonFolder(game), "toc.xml")
 	put := func(v string) {
-		write(t, toc, `<Addon Name="FightNotes" Version="`+v+`"/>`)
-		write(t, filepath.Join(addonFolder(game), "FightNotes.lua"), "theirs")
+		write(t, toc, `<Addon Name="Journey" Version="`+v+`"/>`)
+		write(t, filepath.Join(addonFolder(game), "Journey.lua"), "theirs")
 	}
 	check := func(v string, want bool) {
 		t.Helper()
@@ -357,7 +357,7 @@ func TestAddon(t *testing.T) {
 	check(ourAddon(), true)
 	put("99.0")
 	check("99.0", false)
-	os.Remove(filepath.Join(addonFolder(game), "FightNotes.lua"))
+	os.Remove(filepath.Join(addonFolder(game), "Journey.lua"))
 	check("99.0", false)
 	write(t, toc, "who knows")
 	if _, wrote, err := installAddon(game); err == nil || wrote {
@@ -405,7 +405,7 @@ func TestRunLoop(t *testing.T) {
 	p := newPage(t)
 	p.set(503, "")
 	d, game := dir(t.TempDir()), t.TempDir()
-	write(t, filepath.Join(game, "AddonSaveData", "one", "FightNotes_0_Acct.xml"), xmlOf("1798422800;level;3"))
+	write(t, filepath.Join(game, "AddonSaveData", "one", "Journey_0_Acct.xml"), xmlOf("1798422800;level;3"))
 	d.saveConfig(config{Address: p.URL, Player: "x", Folder: game})
 	done := make(chan int)
 	go func() { done <- run(d, 100*time.Millisecond, nil) }()
@@ -614,7 +614,7 @@ func TestHostedAnswers(t *testing.T) {
 func TestOldSettings(t *testing.T) {
 	s := newSite(t)
 	d, game := dir(t.TempDir()), t.TempDir()
-	write(t, filepath.Join(game, "AddonSaveData", "one", "FightNotes_0_Acct.xml"), xmlOf("1798422800;level;3"))
+	write(t, filepath.Join(game, "AddonSaveData", "one", "Journey_0_Acct.xml"), xmlOf("1798422800;level;3"))
 	for _, address := range []string{hosted, hosted + "/testa"} {
 		write(t, d.path("settings.json"), fmt.Sprintf(`{"address": %q, "player": "testa", "key": %q, "folder": %q}`, address, goodKey, game))
 		before, _ := os.ReadFile(d.path("settings.json"))
@@ -640,7 +640,7 @@ func TestOldSettings(t *testing.T) {
 func TestPasswordStaysSecret(t *testing.T) {
 	s := newSite(t)
 	d, game := dir(t.TempDir()), t.TempDir()
-	write(t, filepath.Join(game, "AddonSaveData", "one", "FightNotes_0_Acct.xml"), xmlOf("1798422800;level;3"))
+	write(t, filepath.Join(game, "AddonSaveData", "one", "Journey_0_Acct.xml"), xmlOf("1798422800;level;3"))
 	d.saveConfig(config{Address: hosted, Player: "testa", Key: goodKey, Folder: game})
 	s.answer(418, "you sent "+goodKey)
 	var out bytes.Buffer
@@ -669,4 +669,22 @@ func TestNext(t *testing.T) {
 	has(t, say(c, true, true), "Log out", "by itself", hosted+"/testa")
 	has(t, say(c, true, false), "Send now")
 	has(t, say(config{Address: "https://x.example", Player: "me"}, false, true), "Play WildStar once", "Change the settings")
+}
+
+func TestOldName(t *testing.T) {
+	game := t.TempDir()
+	old := filepath.Join(game, "Addons", "FightNotes")
+	write(t, filepath.Join(old, "toc.xml"), `<Addon Name="FightNotes" Version="0.3.2"/>`)
+	write(t, filepath.Join(old, "FightNotes.lua"), "x")
+	saved := filepath.Join(game, "AddonSaveData", "one", "FightNotes_0_Acct.xml")
+	write(t, saved, "<Document/>")
+	if _, wrote, err := installAddon(game); err != nil || !wrote {
+		t.Fatal(wrote, err)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Error("the old add-on is still there")
+	}
+	if got := noteFiles(game); len(got) != 1 || got[0] != saved {
+		t.Error("the old notes aren't read:", got)
+	}
 }

@@ -53,5 +53,5 @@ From the project's main folder:
 
 ```
 python3 -m unittest discover -s server/tests
-luajit addon/tests/test_fight_notes.lua
+luajit addon/tests/test_journey.lua
 ```

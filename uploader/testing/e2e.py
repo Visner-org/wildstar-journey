@@ -169,8 +169,8 @@ if "disable" in sys.argv: link.unlink(missing_ok=True)
         out = go("setup", "2", "ftp://x", URL + "/", "wrong", "key-1", "", "", "", "tester", "", "y")
         assert "doesn't know that player" in out and "IT WORKED" in out and "running now" in out, out
         assert got[-1] == ("/api/notes", "key-1", {"player": "tester", "lines": []}), got
-        assert (game / "Addons/FightNotes/toc.xml").read_bytes() == (HERE.parents[1] / "addon/FightNotes/toc.xml").read_bytes()
-        assert (game / "Addons/FightNotes/FightNotes.lua").exists()
+        assert (game / "Addons/Journey/toc.xml").read_bytes() == (HERE.parents[1] / "addon/Journey/toc.xml").read_bytes()
+        assert (game / "Addons/Journey/Journey.lua").exists()
         assert "journey-uploader" in startup() and startup().endswith('" run'), startup()
         print("start-up entry:", startup())
         assert len(background()) == 1, background()
@@ -180,7 +180,7 @@ if "disable" in sys.argv: link.unlink(missing_ok=True)
 
         # The game saves notes: they go out, without other players.
         n = len(got)
-        f = game / "AddonSaveData/acct one/FightNotes_0_Acct.xml"
+        f = game / "AddonSaveData/acct one/Journey_0_Acct.xml"
         f.parent.mkdir(parents=True)
         f.write_text(notes("1798422800;who;Me Too | Human | Esper | R | level 3", "1798422801;shape;x",
                            "1798422802;foe;Rat id 5 type NonPlayer rank 1 level 3 health 9",
@@ -200,7 +200,7 @@ if "disable" in sys.argv: link.unlink(missing_ok=True)
         time.sleep(3)
         assert len(got) == n, "half a file isn't sent"
         mode[0] = "down"
-        g = game / "AddonSaveData/acct two/FightNotes_0_Acct.xml"
+        g = game / "AddonSaveData/acct two/Journey_0_Acct.xml"
         g.parent.mkdir()
         g.write_text(notes("1798422999;level;4"))
         wait("it keeps trying while the page is down", lambda: len(got) >= n + 3)
@@ -235,7 +235,7 @@ if "disable" in sys.argv: link.unlink(missing_ok=True)
         out = go("uninstall", "y", "y")
         assert "Removed." in out and not startup(), out
         assert not own.exists(), list(own.iterdir())
-        assert not (game / "Addons/FightNotes").exists() and f.exists() and g.exists()
+        assert not (game / "Addons/Journey").exists() and f.exists() and g.exists()
         wait("nothing keeps running", lambda: not background())
         n = len(got)
         g.write_text(notes("1798423999;level;5"))
