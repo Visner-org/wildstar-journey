@@ -31,6 +31,8 @@ for system in windows macos linux; do
   (cd "$work/$system" && zip -qX "$OLDPWD/dist/journey-uploader-$system.zip" -- *)
 done
 zip -qrX dist/journey-uploader-source.zip . -x 'dist/*' 'testing/__pycache__/*' '.git/*'
-(cd ../addon && zip -qrX "$OLDPWD/dist/FightNotes-addon.zip" FightNotes)
+cp -r ../addon/FightNotes "$work/FightNotes"
+cp LICENSE "$work/FightNotes/LICENSE.txt"
+(cd "$work" && zip -qrX "$OLDPWD/dist/FightNotes-addon.zip" FightNotes)
 (cd dist && sha256sum -- *.zip > SHA256SUMS)
 ls -l dist

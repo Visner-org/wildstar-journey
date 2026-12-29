@@ -13,7 +13,7 @@ pcall(require, "ApolloTimer")
 local FightNotes = {}
 FightNotes.__index = FightNotes
 
-local VERSION = "0.3.0"   -- toc.xml's
+local VERSION = "0.3.1"   -- toc.xml's
 local MAX_LINES = 6000
 
 local function call(obj, method)

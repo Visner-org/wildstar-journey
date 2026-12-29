@@ -5,7 +5,7 @@ in while you play.
 
 ![The page of a made-up character](docs/screenshot.jpg)
 
-See a real one: <https://journey.visner.org>
+See real ones with **Random journey** at <https://journeys.visner.org>.
 
 ## Two ways to use it
 
