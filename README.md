@@ -89,7 +89,7 @@ It checks them right away, puts the add-on in the game, and says what to do next
   add-on is installed. `/journey past` reads it again.
 - **Gear and builds are your choice:** `/journey share` has tick boxes for your gear and your abilities and AMPs on your
   journey page, and for your build in the anonymous class list at https://journeys.visner.org/builds. Nothing about them
-  is collected unless you tick it. The uploader or the game's file sends them, not "Copy my notes". For now only
+  is collected unless you tick it. They go along with your notes, however you send them. For now only
   journeys.visner.org shows them, not a page you host yourself.
 - `/journey` in the chat shows how many notes there are. `/journey mark` adds a bookmark to your page.
 - The add-on doesn't write down other players' names.

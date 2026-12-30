@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="Journey" Version="0.6.0" APIVersion="16" Author="Visner-org" Description="Notes your levels, quests, places, fights and deaths with the time, for your Journey page.">
+<Addon Name="Journey" Version="0.6.1" APIVersion="16" Author="Visner-org" Description="Notes your levels, quests, places, fights and deaths with the time, for your Journey page.">
     <Script Name="Journey.lua"/>
 </Addon>

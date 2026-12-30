@@ -22,7 +22,7 @@ pcall(require, "Item")
 local Journey = {}
 Journey.__index = Journey
 
-local VERSION = "0.6.0"   -- toc.xml's
+local VERSION = "0.6.1"   -- toc.xml's
 local MAX_LINES = 6000
 
 local function call(obj, method, arg)
