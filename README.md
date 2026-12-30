@@ -49,6 +49,10 @@ for the folder. To update the add-on later, open the newest uploader and choose 
      `drive_c/users/<name>/AppData/Roaming/NCSOFT/WildStar/Addons`.
 2. If the game is open, type `/reloadui`. Otherwise, start it. A few seconds later, the chat says "Journey: on".
 
+For a button on your bar: open the game menu (bottom left) and pin **Journey**.
+
+![Journey in the game menu, with its pin](docs/menu-button.png)
+
 The add-on was called Fight Notes before 0.4.0. If you put it in by hand: copy your notes first, then delete the
 `FightNotes` folder. The uploader does this for you.
 

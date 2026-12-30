@@ -200,6 +200,10 @@ end
 
 function Journey:OnHello()
 	say("on. Type /journey to check it.")
+	if not self.told then   -- once
+		self.told = true
+		say('new button! Open the game menu (bottom left) and pin "Journey" to your bar.')
+	end
 end
 
 -- Whose notes these are: the lines after it, up to the next one, are this character's.
@@ -653,7 +657,7 @@ function Journey:OnSave(level)
 	self:Note("save", self.level or "?")   -- when this stretch of play ended
 	pcall(self.Snapshot, self)
 	return { version = 1, saved = os.time(), lines = self.lines, read = self.read,
-		share = self.share, asked = self.asked, me = self.me }
+		share = self.share, asked = self.asked, told = self.told, me = self.me }
 end
 
 function Journey:OnRestore(level, data)
@@ -663,6 +667,7 @@ function Journey:OnRestore(level, data)
 	for key, value in pairs(type(data.share) == "table" and data.share or {}) do self.share[key] = value == true end
 	for name, lines in pairs(type(data.me) == "table" and data.me or {}) do self.me[name] = lines end
 	self.asked = self.asked or data.asked == true
+	self.told = self.told or data.told == true
 	local all = {}
 	for _, line in ipairs(data.lines) do all[#all + 1] = line end
 	for _, line in ipairs(self.lines) do all[#all + 1] = line end
