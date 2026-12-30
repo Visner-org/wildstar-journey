@@ -218,6 +218,7 @@ function Journey:OnCharacter()
 		clean(enum("CodeEnumRace", call(me, "GetRaceId"))),
 		clean(enum("CodeEnumClass", call(me, "GetClassId"))),
 		clean(realmOk and realm or "?"))
+	self:Highest()
 	self:Note("who", self.about .. clean(self.level))
 	if self.timer then pcall(function() self.timer:Stop() end) end
 	-- A moment later: quests and achievements arrive after the character.
@@ -332,10 +333,20 @@ function Journey:OnPast()
 	if self:Past() then self.read[self.who] = true end
 end
 
+-- A dungeon can scale a character down, and the game then gives the lower number. Levels never really go down,
+-- so the highest one seen for this character is the real one.
+function Journey:Highest()
+	if not self.about then return end
+	self.top = self.top or {}
+	local level = math.max(tonumber(self.level) or 0, self.top[self.about] or 0)
+	if level > 0 then self.level, self.top[self.about] = level, level end
+end
+
 function Journey:Level(level)
 	level = tonumber(level)
-	if not level or level == self.level then return end
+	if not level or level <= (tonumber(self.level) or 0) then return end
 	self.level = level
+	self:Highest()
 	self:Note("level", level)
 end
 
@@ -571,7 +582,7 @@ function Journey:Snapshot()
 		if self.share[choice[1]] then flags = flags .. choice[2] end
 	end
 	local out = { string.format("%d;me;%s|%s|%s|%s", now, clean(name),
-		clean(enum("CodeEnumClass", call(me, "GetClassId"))), clean(call(me, "GetLevel")), flags) }
+		clean(enum("CodeEnumClass", call(me, "GetClassId"))), clean(self.level or call(me, "GetLevel")), flags) }
 	local function part(kind, wanted, read)
 		if not wanted then return end
 		local ok, found = pcall(read, me)
@@ -657,7 +668,7 @@ function Journey:OnSave(level)
 	self:Note("save", self.level or "?")   -- when this stretch of play ended
 	pcall(self.Snapshot, self)
 	return { version = 1, saved = os.time(), lines = self.lines, read = self.read,
-		share = self.share, asked = self.asked, told = self.told, me = self.me }
+		share = self.share, asked = self.asked, told = self.told, me = self.me, top = self.top }
 end
 
 function Journey:OnRestore(level, data)
@@ -668,6 +679,11 @@ function Journey:OnRestore(level, data)
 	for name, lines in pairs(type(data.me) == "table" and data.me or {}) do self.me[name] = lines end
 	self.asked = self.asked or data.asked == true
 	self.told = self.told or data.told == true
+	self.top = self.top or {}
+	for about, level in pairs(type(data.top) == "table" and data.top or {}) do
+		self.top[about] = math.max(tonumber(level) or 0, self.top[about] or 0)
+	end
+	self:Highest()
 	local all = {}
 	for _, line in ipairs(data.lines) do all[#all + 1] = line end
 	for _, line in ipairs(self.lines) do all[#all + 1] = line end
