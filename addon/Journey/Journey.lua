@@ -170,11 +170,14 @@ function Journey:OnLoad()
 		AchievementUpdated = "OnAchievement",
 		ChallengeCompleted = "OnChallenge",
 		PlayerTitleChange = "OnTitle",
+		InterfaceMenuListHasLoaded = "OnMenu",
+		JourneyShare = "OpenShare",
 	}) do
 		Apollo.RegisterEventHandler(event, handler, self)
 	end
 	Apollo.RegisterSlashCommand("journey", "OnSlash", self)
 	Apollo.RegisterSlashCommand("fn", "OnSlash", self)   -- the old name
+	self:OnMenu()
 	self:Note("load", VERSION)
 	-- After /reloadui the character is there already, or a moment later.
 	pcall(function() self.timer = ApolloTimer.Create(1, true, "OnCharacter", self) end)
@@ -184,6 +187,15 @@ function Journey:OnLoad()
 	pcall(function() self.ask = ApolloTimer.Create(8, false, "OnAsk", self) end)
 	-- Kept fresh while playing: at logout the game may not answer anymore.
 	pcall(function() self.keep = ApolloTimer.Create(60, true, "Snapshot", self) end)
+end
+
+-- A line in the game's menu at the bottom left, which can be pinned to the bar. Said on loading too, as the
+-- menu may be there before us.
+function Journey:OnMenu()
+	pcall(function()
+		Event_FireGenericEvent("InterfaceMenuList_NewAddOn", "Journey",
+			{ "JourneyShare", "", "Icon_Windows32_UI_CRB_InterfaceMenu_WelcomeWindow" })
+	end)
 end
 
 function Journey:OnHello()

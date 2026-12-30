@@ -18,9 +18,12 @@ local function unit(name, id, me, dead) return {
 	IsThePlayer = function() return me end, IsDead = function() return dead end,
 	GetType = function() return me and "Player" or "NonPlayer" end,
 	GetRank = function() return 5 end, GetMaxHealth = function() return 900 end } end
+local listed
+Event_FireGenericEvent = function(e, name, data) assert(e == "InterfaceMenuList_NewAddOn") listed = { name, data[1] } end
 dofile("addon/Journey/Journey.lua")
 local function fire(e, ...) addon[handlers[e]](addon, ...) end
 addon:OnLoad()
+assert(listed[1] == "Journey" and handlers[listed[2]] == "OpenShare")
 local me, boss = unit("Me", 1, true), unit("Big; Boss", 2, false, true)
 fire("UnitEnteredCombat", boss, true) fire("UnitEnteredCombat", me, true) fire("UnitEnteredCombat", me, true)
 fire("CombatLogDamage", { unitCaster = me, unitTarget = boss, nDamageAmount = 40 })
