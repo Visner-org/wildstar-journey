@@ -3,6 +3,7 @@
 -- Lines are "time;kind;text", and other programs read them: keep that the same.
 -- Copyright (C) 2026 Visner-org. GPL-3.0-or-later, see LICENSE.
 --
+-- /journey share chooses what about your character goes on your page: nothing, until you tick it.
 -- /journey shows the counts, /journey copy opens a window that copies the notes, /journey mark adds a note by hand, /journey past reads
 -- what the game remembers from before.
 
@@ -14,11 +15,14 @@ pcall(require, "QuestLib")
 pcall(require, "AchievementsLib")
 pcall(require, "CharacterTitle")
 pcall(require, "DatacubeLib")
+pcall(require, "AbilityBook")
+pcall(require, "ActionSetLib")
+pcall(require, "Item")
 
 local Journey = {}
 Journey.__index = Journey
 
-local VERSION = "0.5.0"   -- toc.xml's
+local VERSION = "0.6.0"   -- toc.xml's
 local MAX_LINES = 6000
 
 local function call(obj, method, arg)
@@ -114,7 +118,7 @@ local function say(text)
 end
 
 function Journey:new()
-	return setmetatable({ lines = {}, read = {}, shapes = {}, foes = {}, done = {}, fights = 0, fight = nil }, self)
+	return setmetatable({ share = {}, me = {}, lines = {}, read = {}, shapes = {}, foes = {}, done = {}, fights = 0, fight = nil }, self)
 end
 
 function Journey:Init()
@@ -177,6 +181,9 @@ function Journey:OnLoad()
 	self:OnCharacter()
 	-- The chat isn't ready to show anything yet.
 	pcall(function() self.hello = ApolloTimer.Create(5, false, "OnHello", self) end)
+	pcall(function() self.ask = ApolloTimer.Create(8, false, "OnAsk", self) end)
+	-- Kept fresh while playing: at logout the game may not answer anymore.
+	pcall(function() self.keep = ApolloTimer.Create(60, true, "Snapshot", self) end)
 end
 
 function Journey:OnHello()
@@ -450,10 +457,12 @@ function Journey:OnSlash(_, args)
 	elseif (args or ""):lower():match("^%s*past") then
 		local count = self:Past()
 		say(count and (count .. " things from before noted.") or "the game didn't say what came before.")
+	elseif (args or ""):lower():match("^%s*share") then
+		self:OpenShare()
 	elseif (args or ""):lower():match("^%s*copy") then
 		self:OpenCopy()
 	else
-		say(string.format("version " .. VERSION .. ". %d fights this session, %d notes. They save at logout or /reloadui. /journey copy copies them.",
+		say(string.format("version " .. VERSION .. ". %d fights this session, %d notes. They save at logout or /reloadui. /journey copy copies them. /journey share: your gear and build.",
 			self.fights, #self.lines))
 	end
 end
@@ -480,18 +489,168 @@ function Journey:OnCloseCopy()
 	if window then pcall(function() window:Destroy() end) end
 end
 
+-- Your character, for your journey page: gear, abilities and AMPs. Only what's ticked is written down, and only
+-- the newest of each character, apart from the notes. Lines are "time;kind;text" like the notes.
+local CHOICES = {
+	{ "gear", "g", "My gear, on my journey page" },
+	{ "build", "b", "My abilities and AMPs, on my journey page" },
+	{ "list", "l", "My build in the anonymous class list (no name)" },
+}
+local SLOTS = {
+	{ "WeaponPrimary", "Weapon" }, { "Shields", "Shield" }, { "Head", "Head" }, { "Shoulder", "Shoulders" },
+	{ "Chest", "Chest" }, { "Hands", "Hands" }, { "Legs", "Legs" }, { "Feet", "Feet" },
+	{ "WeaponAttachment", "Weapon attachment" }, { "System", "Support system" }, { "Gadget", "Gadget" },
+	{ "Augment", "Augment" }, { "Implant", "Implant" },
+}
+
+-- Each of these gives a list of "text" lines, empty if the game doesn't say.
+local function gear_lines(me)
+	local out, names = {}, {}
+	for order, slot in ipairs(SLOTS) do
+		local number = GameLib.CodeEnumEquippedItems[slot[1]]
+		if number then names[number] = { order, slot[2] } end
+	end
+	for _, item in ipairs(call(me, "GetEquippedItems") or {}) do
+		local slot, name = names[call(item, "GetSlot") or -1], call(item, "GetName")
+		if slot and name then
+			out[#out + 1] = { slot[1], slot[2] .. "|" .. tostring(call(item, "GetItemQuality") or "") .. "|" .. name }
+		end
+	end
+	table.sort(out, function(a, b) return a[1] < b[1] end)
+	for i, row in ipairs(out) do out[i] = row[2] end
+	return out
+end
+
+-- The abilities on the action bar, with their tier.
+local function skill_lines()
+	local known, out = {}, {}
+	for _, ability in pairs(AbilityBook.GetAbilitiesList() or {}) do known[ability.nId] = ability end
+	for _, id in ipairs(ActionSetLib.GetCurrentActionSet() or {}) do
+		local ability = known[id]
+		if ability then out[#out + 1] = tostring(ability.nCurrentTier or 1) .. "|" .. tostring(ability.strName) end
+	end
+	return out
+end
+
+local function amp_lines()
+	local out = {}
+	local data = AbilityBook.GetEldanAugmentationData(AbilityBook.GetCurrentSpec())
+	for _, amp in ipairs(data and data.tAugments or {}) do
+		if amp.eEldanAvailability == AbilityBook.CodeEnumEldanAvailability.Activated then
+			out[#out + 1] = tostring(amp.strTitle)
+		end
+	end
+	return out
+end
+
+-- Keeps what the game says now. What it won't say now (while logging out, say) stays as it was.
+function Journey:Snapshot()
+	if not self.asked then return end
+	local me = GameLib.GetPlayerUnit()
+	local name = call(me, "GetName")
+	if not name or name == "" then return end
+	local had = self.me[name] or {}
+	local now, flags = os.time(), ""
+	for _, choice in ipairs(CHOICES) do
+		if self.share[choice[1]] then flags = flags .. choice[2] end
+	end
+	local out = { string.format("%d;me;%s|%s|%s|%s", now, clean(name),
+		clean(enum("CodeEnumClass", call(me, "GetClassId"))), clean(call(me, "GetLevel")), flags) }
+	local function part(kind, wanted, read)
+		if not wanted then return end
+		local ok, found = pcall(read, me)
+		if not ok or #found == 0 then
+			found = {}
+			for _, line in ipairs(had) do
+				local text = line:match("^%d+;" .. kind:gsub("-", "%%-") .. ";(.*)$")
+				if text then found[#found + 1] = text end
+			end
+		end
+		for _, text in ipairs(found) do out[#out + 1] = now .. ";" .. kind .. ";" .. clean(text) end
+	end
+	part("me-gear", self.share.gear, gear_lines)
+	part("me-skill", self.share.build or self.share.list, skill_lines)
+	part("me-amp", self.share.build or self.share.list, amp_lines)
+	self.me[name] = out
+end
+
+local function share_form()
+	local form = { __XmlNode = "Form", Name = "JourneyShare", Class = "Window", Template = "Holo_Medium", UseTemplateBG = 1,
+		Border = 1, Picture = 0, Moveable = 1, Escapable = 1, Overlapped = 1, SwallowMouseClicks = 1, BGColor = "white", TextColor = "white",
+		place({ __XmlNode = "Control", Name = "Words", Class = "Window", Font = "CRB_InterfaceMedium", TextColor = "UI_TextHoloBody",
+			BGColor = "white", RelativeToClient = 1, IgnoreMouse = 1, DT_WORDBREAK = 1, DT_CENTER = 1,
+			Text = "Journey can also show your character on your journey page. Nothing about it is collected unless you tick it. Change it any time with /journey share." },
+			0, 0, 1, 0, 20, 24, -20, 120),
+		place(button({ Name = "Save", Class = "Button", Text = "Save",
+			{ __XmlNode = "Event", Name = "ButtonSignal", Function = "OnSaveShare" } }), 0.5, 1, 0.5, 1, -95, -110, 95, -37),
+	}
+	for i, choice in ipairs(CHOICES) do
+		local top = 110 + (i - 1) * 40
+		form[#form + 1] = place({ __XmlNode = "Control", Name = choice[1], Class = "Button", ButtonType = "Check", Base = "BK3:btnHolo_Check",
+			DrawAsCheckbox = 1, Font = "CRB_InterfaceMedium", Text = choice[3], DT_VCENTER = 1, BGColor = "white", TextColor = "white",
+			NormalTextColor = "white", PressedTextColor = "white", FlybyTextColor = "white", PressedFlybyTextColor = "white",
+			RelativeToClient = 1 }, 0, 0, 1, 0, 30, top, -20, top + 36)
+	end
+	return { __XmlNode = "Forms", place(form, 0.5, 0.5, 0.5, 0.5, -250, -220, 250, 220) }
+end
+
+function Journey:OpenShare()
+	self:OnCloseShare()
+	local ok = pcall(function()
+		self.shareWindow = Apollo.LoadForm(XmlDoc.CreateFromTable(share_form()), "JourneyShare", nil, self)
+		for _, choice in ipairs(CHOICES) do
+			self.shareWindow:FindChild(choice[1]):SetCheck(self.share[choice[1]] == true)
+		end
+		self.shareWindow:Show(true)
+	end)
+	if not ok then
+		self:OnCloseShare()
+		say("couldn't open the sharing window.")
+	end
+	return ok
+end
+
+function Journey:OnCloseShare()
+	local window = self.shareWindow
+	self.shareWindow = nil
+	if window then pcall(function() window:Destroy() end) end
+end
+
+function Journey:OnSaveShare()
+	if not self.shareWindow then return end
+	local any = false
+	for _, choice in ipairs(CHOICES) do
+		self.share[choice[1]] = self.shareWindow:FindChild(choice[1]):IsChecked() and true or false
+		any = any or self.share[choice[1]]
+	end
+	self.asked = true
+	self:OnCloseShare()
+	pcall(self.Snapshot, self)
+	say(any and "saved. It's sent with your notes, after logout or /reloadui." or "saved. Nothing about your character is shared.")
+end
+
+-- Asks once, after an update or a first install.
+function Journey:OnAsk()
+	if not self.asked and self:OpenShare() then self.asked = true end
+end
+
 function Journey:OnSave(level)
 	if level ~= GameLib.CodeEnumAddonSaveLevel.Account then return nil end
 	-- Again at each save: the oldest lines go once there are MAX_LINES.
 	if self.about then self:Note("who", self.about .. clean(self.level)) end
 	self:Note("save", self.level or "?")   -- when this stretch of play ended
-	return { version = 1, saved = os.time(), lines = self.lines, read = self.read }
+	pcall(self.Snapshot, self)
+	return { version = 1, saved = os.time(), lines = self.lines, read = self.read,
+		share = self.share, asked = self.asked, me = self.me }
 end
 
 function Journey:OnRestore(level, data)
 	if level ~= GameLib.CodeEnumAddonSaveLevel.Account or type(data) ~= "table"
 		or type(data.lines) ~= "table" then return end
 	for name in pairs(type(data.read) == "table" and data.read or {}) do self.read[name] = true end
+	for key, value in pairs(type(data.share) == "table" and data.share or {}) do self.share[key] = value == true end
+	for name, lines in pairs(type(data.me) == "table" and data.me or {}) do self.me[name] = lines end
+	self.asked = self.asked or data.asked == true
 	local all = {}
 	for _, line in ipairs(data.lines) do all[#all + 1] = line end
 	for _, line in ipairs(self.lines) do all[#all + 1] = line end

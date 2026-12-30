@@ -89,4 +89,37 @@ assert(shown and copied == "Journey 1\n1700000000;load;0.2.2\n1700000001;who;Me 
 	.. "1700000005;foe;Bug id 8 rank 1 type NonPlayer level 3 health 9\n1700000006;kill;Bug by Me\n1700000007;kill;Bug by ?\n1700000009;death;Me (me)\n", copied)
 old:OnCloseCopy() assert(gone and old.copyWindow == nil)
 Apollo.LoadForm = function() error("no") end old:OnSlash(nil, "copy") assert(chat[#chat]:find("couldn't open"))
+-- /journey share: nothing about the character until it's ticked
+local window, checks = nil, {}
+Apollo.LoadForm = function(_, name, _, o)
+	local function walk(node)
+		for _, c in ipairs(node) do walk(c) end
+		if node.__XmlNode == "Event" then assert(type(o[node.Function]) == "function") end
+	end
+	walk(form)
+	window = { Show = function() end, Destroy = function() window = nil end,
+		FindChild = function(_, child) return { SetCheck = function(_, v) checks[child] = v end,
+			IsChecked = function() return checks[child] end } end }
+	return window
+end
+GameLib.CodeEnumEquippedItems = { Head = 2, WeaponPrimary = 16 }
+local function item(slot, name) return { GetSlot = function() return slot end, GetName = function() return name end, GetItemQuality = function() return 3 end } end
+player.GetEquippedItems = function() return { item(2, "Cap"), item(16, "Claws; sharp"), item(99, "Bag") } end
+AbilityBook = { GetAbilitiesList = function() return { { nId = 5, strName = "Shred", nCurrentTier = 2 }, { nId = 6, strName = "Unused" } } end,
+	GetCurrentSpec = function() return 1 end, CodeEnumEldanAvailability = { Activated = 2 },
+	GetEldanAugmentationData = function() return { tAugments = { { strTitle = "Critical Hit I", eEldanAvailability = 2 }, { strTitle = "Not picked", eEldanAvailability = 3 } } } end }
+ActionSetLib = { GetCurrentActionSet = function() return { 5, 0 } end }
+local share = getmetatable(addon):new()
+share:Snapshot() assert(next(share.me) == nil, "nothing before the question")
+share:OnAsk() assert(window and share.asked and not checks.gear and not checks.build and not checks.list)
+share:Snapshot() assert(#share.me.Me == 1 and share.me.Me[1]:match("^%d+;me;Me|Stalker|3|$"), share.me.Me[1])
+checks.gear, checks.build = true, true share:OnSaveShare() assert(not window)
+local got = table.concat(share.me.Me, "\n"):gsub("%d+;", "")
+assert(got == "me;Me|Stalker|3|gb\nme-gear;Weapon|3|Claws  sharp\nme-gear;Head|3|Cap\nme-skill;2|Shred\nme-amp;Critical Hit I", got)
+player.GetEquippedItems = function() return {} end share:Snapshot() assert(#share.me.Me == 5, "logging out keeps the gear")
+local again = getmetatable(addon):new() again:OnRestore(1, share:OnSave(1))
+assert(again.asked and again.share.gear and not again.share.list and again.me.Me)
+again:OnSlash(nil, "share") assert(checks.gear and not checks.list)
+checks.gear, checks.build = false, false again:OnSaveShare() assert(#again.me.Me == 1, "unticked: only the header")
+print("share ok")
 print("ALL OK")
