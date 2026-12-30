@@ -496,7 +496,14 @@ end
 
 function Journey:OpenCopy()
 	self:OnCloseCopy()
-	local text, count = to_text(self.lines)
+	-- Your gear and build are kept apart from the notes: they go in the copy too.
+	pcall(self.Snapshot, self)
+	local all = {}
+	for _, line in ipairs(self.lines) do all[#all + 1] = line end
+	for _, lines in pairs(self.me) do
+		for _, line in ipairs(lines) do all[#all + 1] = line end
+	end
+	local text, count = to_text(all)
 	local ok = pcall(function()
 		self.copyWindow = Apollo.LoadForm(XmlDoc.CreateFromTable(copy_form()), "JourneyCopy", nil, self)
 		self.copyWindow:FindChild("Words"):SetText(string.format(
